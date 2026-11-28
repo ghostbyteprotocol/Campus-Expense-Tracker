@@ -789,7 +789,9 @@
   </div>
 
   <script>
-    const CFG = window.APP_CONFIG || {
+    const NEW_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyhJp6EQwI2T8uK_eHDcMRVKd2suSkMckeWK20Je3AiTvy13UuWAKt-l4czWYmXPLVG/exec";
+
+    const CFG = Object.assign({
       firebaseConfig: {
         apiKey: ["AI","zaSyCZnEE","SIbg6at35t","4GZBdNcvCx","SnAXB2oI"].join(""),
         authDomain: "campus-expense-pro.firebaseapp.com",
@@ -799,9 +801,10 @@
         messagingSenderId: "1044806088917",
         appId: "1:1044806088917:web:647b0539dd5afe36beca5c"
       },
-      geminiApiKey: ["AQ.Ab8","RN6J8AY3KI","Za47cRmZO6","SOVpnzDGHQ","KRT3hPmPEna1M9eCw"].join(""),
-      sheetApiUrl: "https://script.google.com/macros/s/AKfycbxY-HmehplAlhgq4RUmolx2HxsnuSJ1isHi3UTTuO_8FvsAdGgc8qEc-doefN6cTXNZ/exec"
-    };
+      geminiApiKey: ["AQ.Ab8","RN6J8AY3KI","Za47cRmZO6","SOVpnzDGHQ","KRT3hPmPEna1M9eCw"].join("")
+    }, window.APP_CONFIG || {}, {
+      sheetApiUrl: NEW_SHEET_API_URL
+    });
 
     firebase.initializeApp(CFG.firebaseConfig);
     const db = firebase.database();
@@ -1065,20 +1068,31 @@
       handleSmartInput(inp);
     }
 
-    async function writeRowToSheet(sheetRowObj, targetDateDDMMYYYY) {
-      await fetch(CFG.sheetApiUrl, { method: "POST", mode: "no-cors", body: JSON.stringify(sheetRowObj) });
-      await new Promise(r => setTimeout(r, 2500));
-      try {
-        const res = await fetch(CFG.sheetApiUrl);
-        const raw = await res.json();
-        const rows = Array.isArray(raw) ? raw : (raw.data || raw.records || raw.rows || []);
-        const found = rows.some(r => normalizeToDDMMYYYY(r.date || r["Date & Day"] || "") === targetDateDDMMYYYY && Number(r.total ?? r["Day Total (INR)"] ?? 0) === Number(sheetRowObj.total));
-        if (found) return true;
-      } catch (e) {}
-      const params = new URLSearchParams();
-      Object.entries(sheetRowObj).forEach(([k, v]) => params.append(k, String(v)));
-      await fetch(CFG.sheetApiUrl, { method: "POST", mode: "no-cors", body: params });
-      return true;
+    // Verified GET-based Sheet Writer & Deleter (No silent CORS failure)
+    async function writeRowToSheet(sheetRowObj) {
+      const params = new URLSearchParams({
+        action: sheetRowObj.action || "upsert",
+        date: sheetRowObj.date || "",
+        morning: sheetRowObj.morning || "-",
+        noon: sheetRowObj.noon || "-",
+        afternoon: sheetRowObj.afternoon || "-",
+        night: sheetRowObj.night || "-",
+        other: sheetRowObj.other || "-",
+        total: String(sheetRowObj.total || 0)
+      });
+
+      const res = await fetch(`${CFG.sheetApiUrl}?${params.toString()}`);
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch (e) {}
+
+      if (data && (data.status === "ok" || data.status === "deleted")) {
+        return data;
+      }
+      if (Array.isArray(data)) {
+        throw new Error("Apps Script-এ নতুন কোড Deploy হয়নি!");
+      }
+      throw new Error(data?.message || "Google Sheet পারমিশন (Anyone) চেক করো!");
     }
 
     async function saveRecordObject(record) {
@@ -1109,9 +1123,12 @@
       const badge = document.getElementById("syncStateBadge");
       badge.textContent = "⏳ Saving to Sheet...";
       try {
-        await writeRowToSheet({ date: dateWithDay, morning, noon, afternoon, night, other, total }, date);
-        badge.textContent = "✅ Saved to Sheet & Notified";
-      } catch (e) { badge.textContent = "⚠️ Firebase Saved"; }
+        const res = await writeRowToSheet({ action: "upsert", date: dateWithDay, morning, noon, afternoon, night, other, total });
+        badge.textContent = `✅ Sheet Row ${res.row || ""} Saved`;
+      } catch (e) {
+        badge.textContent = "❌ Sheet Sync Failed";
+        alert("Google Sheet Error: " + e.message);
+      }
       return cleanRec;
     }
 
@@ -1239,7 +1256,7 @@
       const dateWithDay = `${date} (${getDayName(date)})`;
       allLogs = allLogs.filter(x => x.date !== date); localStorage.setItem("cet_logs_v1", JSON.stringify(allLogs));
       db.ref("expenses_backup/" + date.replace(/\//g, "-")).remove(); refreshAllViews();
-      await fetch(CFG.sheetApiUrl, { method: "POST", mode: "no-cors", body: JSON.stringify({ action: "delete", date: dateWithDay }) });
+      try { await writeRowToSheet({ action: "delete", date: dateWithDay }); } catch (e) {}
     }
     async function deleteCurrentWeekLogs() {
       const wkRows = getLogsForWeek(ledgerWeekOffset);
@@ -1248,7 +1265,7 @@
       localStorage.setItem("cet_logs_v1", JSON.stringify(allLogs)); refreshAllViews();
       for (const r of wkRows) {
         db.ref("expenses_backup/" + r.date.replace(/\//g, "-")).remove();
-        await fetch(CFG.sheetApiUrl, { method: "POST", mode: "no-cors", body: JSON.stringify({ action: "delete", date: `${r.date} (${getDayName(r.date)})` }) });
+        try { await writeRowToSheet({ action: "delete", date: `${r.date} (${getDayName(r.date)})` }); } catch (e) {}
       }
     }
     function shareWeekWhatsApp() {
@@ -1435,7 +1452,7 @@
     function applyTextCustom() { const app = document.getElementById("txtEditApp").value, k = document.getElementById("txtEditKey").value, v = document.getElementById("txtEditVal").value.trim(); if (!v) return; if (app === "client") { clientOverrides[k] = v; db.ref("config/customTexts/" + k).set(v); } else { adminOverrides[k] = v; localStorage.setItem("cet_admin_overrides", JSON.stringify(adminOverrides)); applyAdminTexts(); } alert("✅ Text updated!"); }
     function resetTextCustom() { const app = document.getElementById("txtEditApp").value, k = document.getElementById("txtEditKey").value; document.getElementById("txtEditVal").value = ""; if (app === "client") { delete clientOverrides[k]; db.ref("config/customTexts/" + k).remove(); } else { delete adminOverrides[k]; localStorage.setItem("cet_admin_overrides", JSON.stringify(adminOverrides)); applyAdminTexts(); } }
 
-    // ================= AUTO-DETECT LATEST GEMINI MODELS FROM GOOGLE API =================
+    // ================= AUTO-DETECT LATEST GEMINI MODELS =================
     let availableGeminiModels = [];
 
     async function loadLatestGeminiModels() {
@@ -1455,7 +1472,6 @@
             label: (m.displayName || m.name.replace("models/", "")).replace(/^Gemini\s+/i, "⚡ ")
           }));
 
-        // Sort newest version number first
         const verScore = (id) => {
           const match = id.match(/gemini-(\d+(?:\.\d+)?)/i);
           const v = match ? parseFloat(match[1]) : 0;
@@ -1473,7 +1489,6 @@
         }
       } catch (e) {}
 
-      // Fallback list if offline
       availableGeminiModels = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"];
       sel.innerHTML = availableGeminiModels.map(id => `<option value="${id}">⚡ ${id}</option>`).join("");
     }
@@ -1557,9 +1572,8 @@
 
     // ================= NATIVE ANDROID MIC + LIVE VOICE TALK =================
     let isLiveTalkOpen = false;
-    let voiceTargetMode = "chat"; // "chat" or "live"
+    let voiceTargetMode = "chat";
 
-    // Callback triggered by Native Android SpeechRecognizer (MainActivity.java)
     window.onNativeSpeechResult = function(text) {
       document.getElementById("aiVoiceBtn").classList.remove("mic-recording");
       if (!text || !text.trim()) return;
@@ -1804,7 +1818,6 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
       document.getElementById("fuelStartInp").value = new Date().toISOString().slice(0, 10);
       applyAdminTexts(); renderShortcuts(); initAi(); fetchAllSheetData();
 
-      // Live Firebase Connection Indicator
       db.ref(".info/connected").on("value", snap => {
         const el = document.getElementById("fbConnBadge");
         if (!el) return;
