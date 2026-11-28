@@ -1144,12 +1144,34 @@
     }
 
     // ================= SHORTCUTS, STATS & CHARTS =================
+    let editingScId = null;
+
+    function resetScForm() {
+      editingScId = null;
+      document.getElementById("scNewLbl").value = "";
+      document.getElementById("scNewVal").value = "";
+      const btn = document.querySelector("#scModal .btn-full");
+      if (btn) {
+        btn.textContent = "+ Add Shortcut";
+        btn.style.background = "";
+      }
+    }
+
     function renderShortcuts() {
       document.getElementById("shortcutContainer").innerHTML = shortcuts.map(s => `<button class="sc-chip" onclick="useShortcut('${s.id}')">${s.label}</button>`).join("") +
         `<button class="sc-chip" style="border-color:rgba(168,85,247,0.45); color:#c4b5fd;" onclick="openScModal()">⚙️</button>`;
       const mList = document.getElementById("scModalList");
-      if (mList) mList.innerHTML = shortcuts.map(s => `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner); padding:9px 12px; border-radius:12px; margin-bottom:7px;"><span style="font-size:12.5px; font-weight:700;">${s.label} → ${s.val}</span><button class="set-limit-btn" style="color:#f87171;" onclick="removeShortcut('${s.id}')">🗑</button></div>`).join("");
+      if (mList) mList.innerHTML = shortcuts.map(s => `
+        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner); padding:9px 12px; border-radius:12px; margin-bottom:7px; gap:8px;">
+          <span style="font-size:12.5px; font-weight:700; flex:1;">${s.label} → ${s.val}</span>
+          <div style="display:flex; gap:6px;">
+            <button class="set-limit-btn" style="color:#c4b5fd;" onclick="editShortcut('${s.id}')">✏️</button>
+            <button class="set-limit-btn" style="color:#f87171;" onclick="removeShortcut('${s.id}')">🗑</button>
+          </div>
+        </div>
+      `).join("");
     }
+
     function useShortcut(id) {
       const sc = shortcuts.find(x => x.id === id);
       if (!sc) return;
@@ -1157,16 +1179,51 @@
       inp.value = inp.value.trim() ? `${inp.value.trim()} + ${sc.val}` : sc.val;
       recalcEntryTotal();
     }
-    function openScModal() { renderShortcuts(); document.getElementById("scModal").style.display = "flex"; }
+
+    function openScModal() {
+      resetScForm();
+      renderShortcuts();
+      document.getElementById("scModal").style.display = "flex";
+    }
+
+    function editShortcut(id) {
+      const sc = shortcuts.find(x => x.id === id);
+      if (!sc) return;
+      editingScId = id;
+      document.getElementById("scNewLbl").value = sc.label;
+      document.getElementById("scNewVal").value = sc.val;
+      document.getElementById("scNewField").value = sc.field;
+      const btn = document.querySelector("#scModal .btn-full");
+      if (btn) {
+        btn.textContent = "✅ Update Shortcut";
+        btn.style.background = "linear-gradient(135deg, #10b981, #059669)";
+      }
+      document.getElementById("scNewLbl").focus();
+    }
+
     function addNewShortcut() {
-      const label = document.getElementById("scNewLbl").value.trim(), val = document.getElementById("scNewVal").value.trim(), field = document.getElementById("scNewField").value;
+      const label = document.getElementById("scNewLbl").value.trim();
+      const val = document.getElementById("scNewVal").value.trim();
+      const field = document.getElementById("scNewField").value;
       if (!label || !val) return alert("Enter shortcut label and value!");
-      shortcuts.push({ id: "sc_" + Date.now(), label, val, field });
+
+      if (editingScId) {
+        const idx = shortcuts.findIndex(x => x.id === editingScId);
+        if (idx >= 0) shortcuts[idx] = { id: editingScId, label, val, field };
+      } else {
+        shortcuts.push({ id: "sc_" + Date.now(), label, val, field });
+      }
       localStorage.setItem("cet_shortcuts", JSON.stringify(shortcuts));
-      document.getElementById("scNewLbl").value = ""; document.getElementById("scNewVal").value = "";
+      resetScForm();
       renderShortcuts();
     }
-    function removeShortcut(id) { shortcuts = shortcuts.filter(x => x.id !== id); localStorage.setItem("cet_shortcuts", JSON.stringify(shortcuts)); renderShortcuts(); }
+
+    function removeShortcut(id) {
+      if (editingScId === id) resetScForm();
+      shortcuts = shortcuts.filter(x => x.id !== id);
+      localStorage.setItem("cet_shortcuts", JSON.stringify(shortcuts));
+      renderShortcuts();
+    }
 
     function getWeekBounds(weekOffset = 0) {
       const todayObj = ddmmyyyyToDateObj(getISTDateDDMMYYYY(0));
