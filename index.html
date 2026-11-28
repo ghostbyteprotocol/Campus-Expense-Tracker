@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <title>Campus Expense Tracker</title>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <script src="firebase-config.js"></script>
@@ -34,6 +34,14 @@
     body.privacy-on .sensitive-amt {
       filter: blur(6px);
       user-select: none;
+    }
+
+    /* Hide bottom nav when soft keyboard opens so input box is never covered */
+    body.kb-open .bottom-nav {
+      display: none !important;
+    }
+    body.kb-open #appShell {
+      padding-bottom: 10px !important;
     }
 
     #calcLockScreen {
@@ -73,26 +81,26 @@
       display: none;
       max-width: 500px;
       margin: 0 auto;
-      padding: 14px 14px 92px;
+      padding: 12px 14px 92px;
     }
 
     .header-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 12px 14px;
+      padding: 11px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     }
     .header-left { display: flex; align-items: center; gap: 11px; }
     .grad-cap-box {
-      width: 42px; height: 42px; border-radius: 14px;
+      width: 40px; height: 40px; border-radius: 13px;
       background: linear-gradient(135deg, #a855f7, #f59e0b);
       display: flex; align-items: center; justify-content: center;
-      font-size: 20px; flex-shrink: 0;
+      font-size: 19px; flex-shrink: 0;
     }
     .header-left h1 { font-size: 15px; font-weight: 800; color: #fff; line-height: 1.2; }
     .header-left p { font-size: 11px; color: var(--muted); margin-top: 2px; }
@@ -102,6 +110,7 @@
       background: var(--card-inner); border: 1px solid var(--border);
       color: #e2e8f0; font-size: 15px; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
     }
     .hdr-icon-btn:active { transform: scale(0.93); }
 
@@ -328,18 +337,77 @@
     .st-ringing { background: rgba(245, 158, 11, 0.25); color: #fcd34d; }
     .st-seen { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
 
+    /* ================= ADVANCED AI CHAT UI ================= */
     .ai-box {
-      display: flex; flex-direction: column; height: calc(100vh - 175px); min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - 165px);
+      min-height: 320px;
     }
     .ai-msgs {
-      flex: 1; overflow-y: auto; background: var(--card); border: 1px solid var(--border);
-      border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 9px;
+      flex: 1;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .bubble {
-      max-width: 86%; padding: 10px 13px; border-radius: 15px; font-size: 13px; line-height: 1.5; white-space: pre-wrap;
+      max-width: 88%;
+      padding: 11px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.55;
+      word-break: break-word;
     }
-    .b-user { align-self: flex-end; background: linear-gradient(135deg, #8b5cf6, #6366f1); color: #fff; }
-    .b-ai { align-self: flex-start; background: var(--card-inner); color: #f1f5f9; border: 1px solid var(--border); }
+    .bubble ul { margin: 6px 0 6px 18px; }
+    .bubble li { margin-bottom: 4px; }
+    .bubble strong { color: #fde68a; font-weight: 800; }
+    .b-user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #8b5cf6, #6366f1);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .b-user strong { color: #fff; }
+    .b-ai {
+      align-self: flex-start;
+      background: var(--card-inner);
+      color: #f1f5f9;
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .ai-quick-prompts {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 7px 2px 3px;
+      scrollbar-width: none;
+    }
+    .ai-quick-prompts::-webkit-scrollbar { display: none; }
+    .ai-q-chip {
+      background: rgba(139, 92, 246, 0.14);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      color: #ddd6fe;
+      padding: 5px 10px;
+      border-radius: 16px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .mic-recording {
+      background: #ef4444 !important;
+      color: #fff !important;
+      animation: pulseMic 1s infinite;
+    }
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
 
     .bottom-nav {
       position: fixed;
@@ -447,7 +515,7 @@
   </div>
 
   <div id="appShell">
-    <div class="header-card">
+    <div class="header-card" id="mainHeaderCard">
       <div class="header-left">
         <div class="grad-cap-box">🎓</div>
         <div>
@@ -674,7 +742,7 @@
     <div id="tab-alert" class="tab-pane">
       <div class="card">
         <div class="budget-top">
-          <h3 style="font-size:15px; font-weight:800;">🚨 Priority Ring & Alert Control</h3>
+          <h3 style="font-size:15px; font-weight:800;">🚨 Priority Ring & Live Volume Control</h3>
           <button class="set-limit-btn" onclick="openControlModal()">📱 Devices</button>
         </div>
 
@@ -687,21 +755,27 @@
 
         <div class="mb-11">
           <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px;">
-            <span style="color:var(--muted);">🔊 Locked Remote Sound Level</span>
+            <span style="color:var(--muted);">🔊 Live Remote Volume (Adjust Even While Ringing!)</span>
             <span id="volLblVal" style="color:var(--amber);">100%</span>
           </div>
-          <input type="range" id="volSlider" min="0" max="100" value="100" style="width:100%; accent-color:#8b5cf6;" oninput="document.getElementById('volLblVal').textContent=this.value+'%'" />
+          <input type="range" id="volSlider" min="0" max="100" value="100" style="width:100%; accent-color:#8b5cf6;" oninput="onLiveVolumeSlide(this.value)" />
+          <div style="display:flex; gap:6px; margin-top:7px;">
+            <button class="set-limit-btn" style="flex:1; padding:5px;" onclick="setLiveVolPreset(0)">0% Mute</button>
+            <button class="set-limit-btn" style="flex:1; padding:5px;" onclick="setLiveVolPreset(35)">35%</button>
+            <button class="set-limit-btn" style="flex:1; padding:5px;" onclick="setLiveVolPreset(70)">70%</button>
+            <button class="set-limit-btn" style="flex:1; padding:5px;" onclick="setLiveVolPreset(100)">100%</button>
+          </div>
         </div>
 
         <div class="sc-row">
-          <button class="sc-chip" onclick="document.getElementById('alertMsgInp').value='জরুরি দরকার! একটু কল ব্যাক করুন।'">📞 Call Back</button>
-          <button class="sc-chip" onclick="document.getElementById('alertMsgInp').value='বাজেট প্রায় শেষ! মেস খরচের টাকা প্রয়োজন।'">💰 Fund Needed</button>
-          <button class="sc-chip" onclick="document.getElementById('alertMsgInp').value='নতুন হিসাব আপডেট করা হয়েছে।'">📊 Check Log</button>
+          <button class="sc-chip" onclick="updateOrSetAlertMsg('জরুরি দরকার! একটু কল ব্যাক করুন।')">📞 Call Back</button>
+          <button class="sc-chip" onclick="updateOrSetAlertMsg('বাজেট প্রায় শেষ! মেস খরচের টাকা প্রয়োজন।')">💰 Fund Needed</button>
+          <button class="sc-chip" onclick="updateOrSetAlertMsg('নতুন হিসাব আপডেট করা হয়েছে।')">📊 Check Log</button>
         </div>
 
         <div class="mb-11">
-          <label class="field-lbl">Message</label>
-          <input type="text" id="alertMsgInp" class="inp" placeholder="Write priority message..." />
+          <label class="field-lbl">Message (Updates Live If Currently Ringing)</label>
+          <input type="text" id="alertMsgInp" class="inp" placeholder="Write priority message..." oninput="onLiveMsgEdit(this.value)" />
         </div>
 
         <div style="display:flex; gap:8px;">
@@ -715,18 +789,22 @@
         </div>
       </div>
 
-      <!-- 15MB Chunked Custom Audio per Device -->
+      <!-- Custom Audio + Reset to Default Ringtone -->
       <div class="card">
-        <h3 style="font-size:14px; font-weight:800; margin-bottom:10px;">🎵 Custom Alert Ringtone (Up to 15 MB)</h3>
+        <div class="budget-top">
+          <h3 style="font-size:14px; font-weight:800;">🎵 Alert Ringtone (Custom or Default)</h3>
+          <button class="set-limit-btn" style="background:rgba(56,189,248,0.16); color:#7dd3fc; border-color:rgba(56,189,248,0.35);" onclick="resetToDefaultRingtone()">🔄 Use Default Tone</button>
+        </div>
         <div class="mb-11">
-          <label class="field-lbl">Select Device for Audio</label>
+          <label class="field-lbl">Select Device</label>
           <select id="audioDevSelect" class="inp" onchange="checkDeviceAudio()"></select>
         </div>
         <div class="mb-11">
-          <label class="field-lbl">Upload MP3 / Audio (Max 15 MB)</label>
-          <input type="file" id="audioFilePicker" accept="audio/*" class="inp" onchange="uploadDeviceAudioChunked(this)" />
+          <label class="field-lbl">Upload Custom MP3 / Audio (Max 15 MB)</label>
+          <button class="set-limit-btn" style="width:100%; padding:11px; text-align:left;" onclick="document.getElementById('audioFilePicker').click()">📂 Choose Audio File (MP3 / WAV / M4A)...</button>
+          <input type="file" id="audioFilePicker" accept="audio/*" style="position:absolute; opacity:0; width:1px; height:1px; pointer-events:none;" onchange="uploadDeviceAudioChunked(this)" />
         </div>
-        <div id="audioInfoTxt" style="font-size:11.5px; color:var(--muted);">Default ringtone active</div>
+        <div id="audioInfoTxt" style="font-size:11.5px; color:var(--muted);">Using built-in default ringtone.</div>
       </div>
 
       <div class="card">
@@ -738,42 +816,59 @@
       </div>
     </div>
 
-    <!-- TAB 5: AI MODE -->
+    <!-- TAB 5: ADVANCED GEMINI 4 AI MODE -->
     <div id="tab-ai" class="tab-pane">
-      <div class="ai-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:6px;">
-          <div style="display:flex; align-items:center; gap:7px;">
-            <button class="set-limit-btn" onclick="openChatDrawer()">☰ Chats</button>
-            <span id="aiActiveTitle" style="font-size:13.5px; font-weight:800; max-width:155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Finance AI</span>
+      <div class="ai-box" id="aiContainerBox">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:5px;">
+          <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+            <button class="set-limit-btn" style="padding:6px 10px;" onclick="openChatDrawer()">☰</button>
+            <select id="aiModelSelect" class="set-limit-btn" style="max-width:165px; padding:6px 8px; color:#c4b5fd;" onchange="localStorage.setItem('cet_ai_model', this.value)">
+              <option value="gemini-4-hydrogen">⚡ Gemini 4 Hydrogen</option>
+              <option value="gemini-3.8-flash">🚀 Gemini 3.8 Flash</option>
+              <option value="gemini-3.5-flash-lite">💨 Gemini 3.5 Flash-Lite</option>
+              <option value="gemini-4-neon">🧠 Gemini 4 Neon</option>
+            </select>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button class="set-limit-btn" id="aiSpeakToggle" onclick="toggleSpeakAi()">🔇</button>
-            <button class="set-limit-btn" onclick="newAiChat()">+ New</button>
+          <div style="display:flex; gap:5px;">
+            <button class="set-limit-btn" style="padding:6px 9px;" id="aiSpeakToggle" onclick="toggleSpeakAi()" title="Auto Speak Replies">🔇</button>
+            <button class="set-limit-btn" style="padding:6px 10px;" onclick="newAiChat()">+ New</button>
           </div>
         </div>
 
         <div class="ai-msgs" id="aiChatBox"></div>
 
-        <div class="card" style="margin:10px 0 0; padding:9px;">
-          <div id="aiImgBar" style="display:none; align-items:center; gap:8px; margin-bottom:7px; font-size:11.5px; color:#c4b5fd;">
-            <img id="aiThumb" style="width:34px; height:34px; border-radius:8px; object-fit:cover;" />
-            <span id="aiImgLbl" style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
-            <button class="set-limit-btn" style="padding:2px 7px;" onclick="clearAiImg()">✕</button>
+        <!-- Smart AI Action Chips -->
+        <div class="ai-quick-prompts" id="aiQuickChips">
+          <button class="ai-q-chip" onclick="sendQuickAi('এই সপ্তাহের ও মাসের খরচের সম্পূর্ণ বিশ্লেষণ দাও')">📊 Expense Analysis</button>
+          <button class="ai-q-chip" onclick="sendQuickAi('বাজেট ঠিক রাখতে বাকি দিনগুলোতে দিনে কত খরচ করা উচিত?')">💡 Budget Advice</button>
+          <button class="ai-q-chip" onclick="sendQuickAi('সবচেয়ে বেশি টাকা কোন খাতে খরচ হচ্ছে?')">🔍 Top Spend</button>
+        </div>
+
+        <div class="card" id="aiInputCard" style="margin:6px 0 0; padding:8px;">
+          <div id="aiAttachBar" style="display:none; align-items:center; gap:8px; margin-bottom:7px; font-size:11.5px; color:#c4b5fd; background:var(--card-inner); padding:6px 10px; border-radius:10px;">
+            <img id="aiThumb" style="width:32px; height:32px; border-radius:7px; object-fit:cover; display:none;" />
+            <span id="aiAttachIcon" style="font-size:18px;">📄</span>
+            <span id="aiAttachLbl" style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+            <button class="set-limit-btn" style="padding:2px 7px;" onclick="clearAiAttach()">✕</button>
           </div>
+
+          <div id="voiceRecBanner" style="display:none; align-items:center; justify-content:space-between; margin-bottom:7px; background:rgba(239,68,68,0.18); border:1px solid rgba(239,68,68,0.4); padding:6px 10px; border-radius:10px; font-size:12px; color:#fca5a5;">
+            <span>🔴 Recording voice... Speak now</span>
+            <button class="set-limit-btn" style="background:#ef4444; color:#fff; padding:3px 10px;" onclick="stopDirectVoiceRec()">Send Voice ➤</button>
+          </div>
+
           <div style="display:flex; gap:6px; align-items:center;">
-            <label class="hdr-icon-btn" style="cursor:pointer;">
-              📎
-              <input type="file" id="aiFileInp" accept="image/*" style="display:none;" onchange="pickAiImg(this)" />
-            </label>
-            <button class="hdr-icon-btn" id="aiVoiceBtn" onclick="startAiVoice()">🎤</button>
-            <input type="text" id="aiTextInp" class="inp" style="padding:10px;" placeholder="Ask about expenses, budget, or upload bill..." onkeydown="if(event.key==='Enter') askGemini()" />
-            <button class="hdr-icon-btn" style="background:var(--purple); color:#fff;" onclick="askGemini()">➤</button>
+            <button type="button" class="hdr-icon-btn" onclick="document.getElementById('aiFileInp').click()" title="Upload Image, PDF, or Audio">📎</button>
+            <input type="file" id="aiFileInp" accept="image/*,application/pdf,audio/*,text/*,.csv" style="position:absolute; opacity:0; width:1px; height:1px; pointer-events:none;" onchange="pickAiFile(this)" />
+            <button type="button" class="hdr-icon-btn" id="aiVoiceBtn" onclick="toggleAiMic()" title="Voice Input">🎤</button>
+            <input type="text" id="aiTextInp" class="inp" style="padding:10px;" placeholder="Ask Gemini 4 or say 'Add ₹20 tea'..." onkeydown="if(event.key==='Enter') askGemini()" />
+            <button type="button" class="hdr-icon-btn" style="background:var(--purple); color:#fff;" onclick="askGemini()">➤</button>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="bottom-nav no-print">
+    <div class="bottom-nav no-print" id="bottomNavBar">
       <button class="nav-btn active" onclick="goTab('entry', this)"><span>⚡</span><span id="nav_entry">Entry</span></button>
       <button class="nav-btn" onclick="goTab('analytics', this)"><span>📊</span><span id="nav_analytics">Analytics</span></button>
       <button class="nav-btn" onclick="goTab('ledger', this)"><span>📒</span><span id="nav_ledger">Ledger</span></button>
@@ -790,7 +885,6 @@
         <button class="set-limit-btn" onclick="closeControlModal()">✕</button>
       </div>
 
-      <!-- 1. My Calculator Unlock PIN -->
       <div class="mb-11" style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.28); padding:11px; border-radius:15px;">
         <label class="field-lbl" style="color:#ddd6fe;">🔒 My Calculator Unlock PIN (Admin)</label>
         <div style="display:flex; gap:8px;">
@@ -799,7 +893,6 @@
         </div>
       </div>
 
-      <!-- 2. Client App 4-Digit Login PIN -->
       <div class="mb-11" style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); padding:11px; border-radius:15px;">
         <label class="field-lbl" style="color:#fde68a;">📱 Client App 4-Digit Login PIN</label>
         <div style="display:flex; gap:8px;">
@@ -808,9 +901,8 @@
         </div>
       </div>
 
-      <!-- 3. Client App Uninstall Protection Unlock PIN -->
       <div class="mb-11" style="background:rgba(239,68,68,0.09); border:1px solid rgba(239,68,68,0.28); padding:11px; border-radius:15px;">
-        <label class="field-lbl" style="color:#fca5a5;">🛡️ Client Uninstall Protection PIN (Required to Uninstall)</label>
+        <label class="field-lbl" style="color:#fca5a5;">🛡️ Client Uninstall Protection PIN</label>
         <div style="display:flex; gap:8px;">
           <input type="tel" id="ctrlUninstallPinInp" maxlength="8" class="inp" style="text-align:center; font-size:18px; font-weight:800; letter-spacing:6px;" placeholder="Set PIN..." />
           <button class="update-entry-btn" style="padding:10px 16px; background:linear-gradient(135deg,#ef4444,#b91c1c); white-space:nowrap;" onclick="saveNewUninstallPin()">Set PIN</button>
@@ -922,6 +1014,50 @@
 
     firebase.initializeApp(CFG.firebaseConfig);
     const db = firebase.database();
+
+    // ================= KEYBOARD & VIEWPORT FIX (NEVER COVERS CHAT INPUT) =================
+    function setupViewportKeyboardHandler() {
+      const adjustLayout = () => {
+        const vv = window.visualViewport;
+        const vh = vv ? vv.height : window.innerHeight;
+        const isKbOpen = vv ? (vv.height < window.screen.height * 0.72) : false;
+
+        if (isKbOpen) {
+          document.body.classList.add("kb-open");
+        } else {
+          document.body.classList.remove("kb-open");
+        }
+
+        const aiBox = document.getElementById("aiContainerBox");
+        const hdr = document.getElementById("mainHeaderCard");
+        if (aiBox && document.getElementById("tab-ai").classList.contains("active")) {
+          const hdrH = hdr ? hdr.offsetHeight : 64;
+          const navReserve = isKbOpen ? 18 : 96;
+          aiBox.style.height = Math.max(240, vh - hdrH - navReserve) + "px";
+          const chatBox = document.getElementById("aiChatBox");
+          if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+        }
+      };
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", adjustLayout);
+        window.visualViewport.addEventListener("scroll", adjustLayout);
+      }
+      window.addEventListener("resize", adjustLayout);
+      document.addEventListener("focusin", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+          if (e.target.id === "aiTextInp") document.body.classList.add("kb-open");
+          setTimeout(adjustLayout, 180);
+        }
+      });
+      document.addEventListener("focusout", () => {
+        setTimeout(() => {
+          document.body.classList.remove("kb-open");
+          adjustLayout();
+        }, 200);
+      });
+    }
+    setupViewportKeyboardHandler();
 
     // ================= SCIENTIFIC CALCULATOR LOCK =================
     let adminCalcPin = localStorage.getItem("cet_admin_calc_pin") || "2007";
@@ -1236,21 +1372,22 @@
       return true;
     }
 
-    async function saveCurrentEntry() {
-      const date = currentSelectedDate;
+    async function saveRecordObject(record) {
+      const date = normalizeToDDMMYYYY(record.date) || getISTDateDDMMYYYY(0);
       const dateWithDay = `${date} (${getDayName(date)})`;
-      const morning = document.getElementById("inMorning").value.trim() || "-";
-      const noon = document.getElementById("inNoon").value.trim() || "-";
-      const afternoon = document.getElementById("inAfternoon").value.trim() || "-";
-      const night = document.getElementById("inNight").value.trim() || "-";
-      const other = document.getElementById("inOther").value.trim() || "-";
-      const total = recalcEntryTotal();
+      const morning = String(record.morning || "-").trim() || "-";
+      const noon = String(record.noon || "-").trim() || "-";
+      const afternoon = String(record.afternoon || "-").trim() || "-";
+      const night = String(record.night || "-").trim() || "-";
+      const other = String(record.other || "-").trim() || "-";
+      const total = Math.round(
+        parseCellAmount(morning) + parseCellAmount(noon) + parseCellAmount(afternoon) + parseCellAmount(night) + parseCellAmount(other)
+      );
 
-      const record = { date, morning, noon, afternoon, night, other, total };
-
+      const cleanRec = { date, morning, noon, afternoon, night, other, total };
       const idx = allLogs.findIndex(x => x.date === date);
-      if (idx >= 0) allLogs[idx] = record;
-      else allLogs.unshift(record);
+      if (idx >= 0) allLogs[idx] = cleanRec;
+      else allLogs.unshift(cleanRec);
       allLogs.sort((a, b) => ddmmyyyyToDateObj(b.date) - ddmmyyyyToDateObj(a.date));
       localStorage.setItem("cet_logs_v1", JSON.stringify(allLogs));
 
@@ -1263,7 +1400,7 @@
       ].filter(Boolean).join(", ");
 
       db.ref("expenses_backup/" + date.replace(/\//g, "-")).set({
-        ...record,
+        ...cleanRec,
         date: dateWithDay
       });
 
@@ -1293,6 +1430,19 @@
       } catch (e) {
         badge.textContent = "⚠️ Firebase Saved (Check Net)";
       }
+      return cleanRec;
+    }
+
+    async function saveCurrentEntry() {
+      const record = {
+        date: currentSelectedDate,
+        morning: document.getElementById("inMorning").value.trim() || "-",
+        noon: document.getElementById("inNoon").value.trim() || "-",
+        afternoon: document.getElementById("inAfternoon").value.trim() || "-",
+        night: document.getElementById("inNight").value.trim() || "-",
+        other: document.getElementById("inOther").value.trim() || "-"
+      };
+      await saveRecordObject(record);
     }
 
     // ================= SHORTCUTS =================
@@ -1631,12 +1781,54 @@
       badge.textContent = `₹${left} / ₹${total} (${pct}%)`;
     }
 
-    // ================= ALERT, VOLUME & 15MB CHUNKED CUSTOM AUDIO =================
+    // ================= ALERT, LIVE VOLUME ADJUSTMENT WHILE RINGING & DEFAULT RINGTONE RESET =================
+    let currentActiveAlertId = null;
+    let volSyncDebounce = null;
+    let msgSyncDebounce = null;
+
+    function onLiveVolumeSlide(val) {
+      const vol = Number(val);
+      document.getElementById("volLblVal").textContent = vol + "%";
+      clearTimeout(volSyncDebounce);
+      volSyncDebounce = setTimeout(() => {
+        db.ref("active_alert").once("value", snap => {
+          const cur = snap.val();
+          if (cur && cur.status === "active") {
+            db.ref("active_alert/volume").set(vol);
+          }
+        });
+      }, 150);
+    }
+
+    function setLiveVolPreset(vol) {
+      document.getElementById("volSlider").value = vol;
+      onLiveVolumeSlide(vol);
+    }
+
+    function updateOrSetAlertMsg(txt) {
+      document.getElementById("alertMsgInp").value = txt;
+      onLiveMsgEdit(txt);
+    }
+
+    function onLiveMsgEdit(txt) {
+      clearTimeout(msgSyncDebounce);
+      msgSyncDebounce = setTimeout(() => {
+        if (!txt.trim()) return;
+        db.ref("active_alert").once("value", snap => {
+          const cur = snap.val();
+          if (cur && cur.status === "active") {
+            db.ref("active_alert/msg").set(txt.trim());
+          }
+        });
+      }, 300);
+    }
+
     function triggerRemoteRing() {
       const target = document.getElementById("alertTargetSelect").value;
       const msg = document.getElementById("alertMsgInp").value.trim() || "জরুরি দরকার! একটু কথা আছে।";
       const volume = Number(document.getElementById("volSlider").value);
       const id = "al_" + Date.now();
+      currentActiveAlertId = id;
       const targetLabel = target === "ALL" ? "All Devices" : (devicesMap[target]?.label || target);
 
       db.ref("active_alert").set({ id, status: "active", target, msg, volume, useCustomAudio: true, timestamp: Date.now() });
@@ -1657,7 +1849,7 @@
             return `<div style="margin-bottom:4px;"><span class="status-pill st-seen">✅ ${lbl}: SEEN & STOPPED</span></div>`;
           }
           db.ref("alert_history/" + id + "/finalStatus").set("Ringing on " + lbl);
-          return `<div style="margin-bottom:4px;"><span class="status-pill st-ringing">🔔 ${lbl}: RINGING NOW...</span></div>`;
+          return `<div style="margin-bottom:4px;"><span class="status-pill st-ringing">🔔 ${lbl}: RINGING NOW (Slide volume above to adjust live!)</span></div>`;
         }).join("");
       });
     }
@@ -1666,7 +1858,19 @@
       db.ref("active_alert/status").set("stopped");
     }
 
-    // Fast 500KB Chunked Uploader supporting up to 15 MB audio files
+    async function resetToDefaultRingtone() {
+      const dev = document.getElementById("audioDevSelect").value;
+      const targetName = dev === "ALL" ? "All Devices" : (devicesMap[dev]?.label || dev);
+      if (!confirm(`Reset ringtone back to built-in Default Tone for "${targetName}"?`)) return;
+      await db.ref("device_audio/" + dev).remove();
+      if (dev !== "ALL") {
+        await db.ref("device_audio/ALL").remove();
+        await db.ref(`devices/${dev}/syncedAudio`).set("Default");
+      }
+      checkDeviceAudio();
+      alert("✅ Reset to built-in Default Ringtone! Target phone will switch back within 4 seconds.");
+    }
+
     function uploadDeviceAudioChunked(inp) {
       const file = inp.files[0];
       if (!file) return;
@@ -1685,7 +1889,6 @@
         try {
           const fullDataUrl = e.target.result;
           const rawB64 = fullDataUrl.includes(",") ? fullDataUrl.split(",")[1] : fullDataUrl;
-          // 500,000 chars per chunk (divisible by 4, reliable over mobile data)
           const CHUNK_SIZE = 500000;
           const totalChunks = Math.ceil(rawB64.length / CHUNK_SIZE);
 
@@ -1719,12 +1922,12 @@
       const snap = await db.ref(`device_audio/${dev}/meta`).once("value");
       const v = snap.val();
       let syncNote = "";
-      if (dev !== "ALL" && devicesMap[dev]?.syncedAudio) {
+      if (dev !== "ALL" && devicesMap[dev]?.syncedAudio && devicesMap[dev]?.syncedAudio !== "Default") {
         syncNote = ` • <span style="color:#38bdf8;">Synced on phone ✓</span>`;
       }
       document.getElementById("audioInfoTxt").innerHTML = v && v.name
-        ? `🎵 Active: <strong style="color:#34d399;">${v.name}</strong> (${v.sizeMB || ""} MB)${syncNote} <button class="set-limit-btn" onclick="db.ref('device_audio/${dev}').remove().then(checkDeviceAudio)">Remove</button>`
-        : "Using built-in default ringtone.";
+        ? `🎵 Active: <strong style="color:#34d399;">${v.name}</strong> (${v.sizeMB || ""} MB)${syncNote} <button class="set-limit-btn" style="margin-left:6px; color:#f87171;" onclick="resetToDefaultRingtone()">Reset Default</button>`
+        : "🔔 Using built-in default ringtone.";
     }
 
     // ================= CONTROL MODAL =================
@@ -1824,12 +2027,41 @@
       }
     }
 
-    // ================= AI MODE =================
+    // ================= ADVANCED GEMINI 4 AI MODE (MARKDOWN + MULTIMODAL FILE + DUAL VOICE + AUTO-ENTRY) =================
     let chats = JSON.parse(localStorage.getItem("cet_ai_chats") || "[]");
     let curChatId = localStorage.getItem("cet_cur_chat") || null;
-    let imgB64 = null, imgMime = null, speakReplies = false;
+    let attachB64 = null, attachMime = null, attachName = null;
+    let speakReplies = false;
+
+    function formatMarkdownHtml(raw) {
+      let esc = String(raw || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      esc = esc.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      esc = esc.replace(/`([^`]+)`/g, "<code style='background:rgba(255,255,255,0.1);padding:1px 5px;border-radius:5px;'>$1</code>");
+      const lines = esc.split("\n");
+      let inList = false, out = [];
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (/^[\*\-•]\s+/.test(trimmed)) {
+          if (!inList) { out.push("<ul>"); inList = true; }
+          out.push("<li>" + trimmed.replace(/^[\*\-•]\s+/, "") + "</li>");
+        } else {
+          if (inList) { out.push("</ul>"); inList = false; }
+          out.push(line);
+        }
+      }
+      if (inList) out.push("</ul>");
+      return out.join("<br>").replace(/<ul><br>/g, "<ul>").replace(/<\/li><br>/g, "</li>").replace(/<\/ul><br>/g, "</ul>");
+    }
 
     function initAi() {
+      const savedModel = localStorage.getItem("cet_ai_model");
+      if (savedModel) {
+        const sel = document.getElementById("aiModelSelect");
+        if (sel) sel.value = savedModel;
+      }
       if (chats.length === 0) newAiChat(true);
       else {
         if (!curChatId || !chats.find(c => c.id === curChatId)) curChatId = chats[0].id;
@@ -1841,19 +2073,24 @@
       localStorage.setItem("cet_cur_chat", curChatId);
     }
     function newAiChat(silent) {
-      const c = { id: "c_" + Date.now(), title: "Chat " + (chats.length + 1), msgs: [{ role: "ai", text: "হ্যালো অয়ন! তোর সারা জীবনের সব খরচের হিসাব ও বাজেট আমার কাছে আছে। যা খুশি জিজ্ঞেস কর বা বিলের ছবি আপলোড কর!" }] };
+      const c = {
+        id: "c_" + Date.now(),
+        title: "Chat " + (chats.length + 1),
+        msgs: [{ role: "ai", text: "হ্যালো অয়ন! আমি এখন **Gemini 4 Hydrogen**-এ আপগ্রেডেড। তোর সারা জীবনের খরচের হিসাব আমার মনে আছে—যেকোনো প্রশ্ন কর, বিল/PDF/অডিও আপলোড কর, বা সরাসরি বল *'আজ সকালে ২০ টাকা চা যোগ কর'*!" }]
+      };
       chats.unshift(c); curChatId = c.id; saveChats();
       if (!silent) renderAiChat();
     }
     function renderAiChat() {
       const c = chats.find(x => x.id === curChatId);
       if (!c) return;
-      document.getElementById("aiActiveTitle").textContent = c.title;
       const box = document.getElementById("aiChatBox");
       box.innerHTML = c.msgs.map(m => `
         <div class="bubble ${m.role === 'user' ? 'b-user' : 'b-ai'}">
-          ${m.img ? `<img src="${m.img}" style="max-width:170px; border-radius:10px; display:block; margin-bottom:5px;" />` : ""}
-          <div>${m.text}</div>
+          ${m.img && m.mime && m.mime.startsWith("image/") ? `<img src="${m.img}" style="max-width:175px; border-radius:10px; display:block; margin-bottom:6px;" />` : ""}
+          ${m.fileLabel && (!m.mime || !m.mime.startsWith("image/")) ? `<div style="font-size:11px; background:rgba(0,0,0,0.25); padding:4px 8px; border-radius:8px; margin-bottom:5px;">📎 ${m.fileLabel}</div>` : ""}
+          <div>${m.role === 'ai' ? formatMarkdownHtml(m.text) : m.text}</div>
+          ${m.autoSavedBadge ? `<div style="margin-top:7px; font-size:11px; font-weight:700; color:#34d399; background:rgba(16,185,129,0.15); padding:4px 9px; border-radius:8px;">${m.autoSavedBadge}</div>` : ""}
         </div>
       `).join("");
       box.scrollTop = box.scrollHeight;
@@ -1870,72 +2107,233 @@
       `).join("");
       document.getElementById("chatHistModal").style.display = "flex";
     }
-    function pickAiImg(inp) {
-      const f = inp.files[0]; if (!f) return;
+
+    function pickAiFile(inp) {
+      const f = inp.files[0];
+      if (!f) return;
+      if (f.size > 12 * 1024 * 1024) {
+        alert("Please select a file under 12 MB.");
+        inp.value = "";
+        return;
+      }
       const r = new FileReader();
       r.onload = e => {
-        imgB64 = e.target.result; imgMime = f.type || "image/jpeg";
-        document.getElementById("aiThumb").src = imgB64;
-        document.getElementById("aiImgLbl").textContent = f.name;
-        document.getElementById("aiImgBar").style.display = "flex";
+        attachB64 = e.target.result;
+        attachMime = f.type || "application/octet-stream";
+        attachName = f.name;
+        const thumb = document.getElementById("aiThumb");
+        const icon = document.getElementById("aiAttachIcon");
+        if (attachMime.startsWith("image/")) {
+          thumb.src = attachB64;
+          thumb.style.display = "block";
+          icon.style.display = "none";
+        } else {
+          thumb.style.display = "none";
+          icon.style.display = "inline";
+        }
+        document.getElementById("aiAttachLbl").textContent = f.name;
+        document.getElementById("aiAttachBar").style.display = "flex";
       };
       r.readAsDataURL(f);
     }
-    function clearAiImg() {
-      imgB64 = null; imgMime = null;
+
+    function clearAiAttach() {
+      attachB64 = null; attachMime = null; attachName = null;
       document.getElementById("aiFileInp").value = "";
-      document.getElementById("aiImgBar").style.display = "none";
+      document.getElementById("aiAttachBar").style.display = "none";
     }
+
     function toggleSpeakAi() {
       speakReplies = !speakReplies;
       document.getElementById("aiSpeakToggle").textContent = speakReplies ? "🔊" : "🔇";
     }
-    function startAiVoice() {
+
+    // Dual-mode Voice Input: Tries SpeechRecognition first, falls back to MediaRecorder -> Gemini Multimodal Audio!
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingVoice = false;
+
+    async function toggleAiMic() {
+      if (isRecordingVoice) {
+        stopDirectVoiceRec();
+        return;
+      }
+
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return alert("Voice not supported here.");
-      const rec = new SR();
-      rec.lang = adminLang === "bn" ? "bn-IN" : "en-IN";
-      rec.onresult = e => { document.getElementById("aiTextInp").value = e.results[0][0].transcript; askGemini(); };
-      rec.start();
+      if (SR) {
+        try {
+          const rec = new SR();
+          rec.lang = adminLang === "bn" ? "bn-IN" : "en-IN";
+          rec.interimResults = false;
+          const btn = document.getElementById("aiVoiceBtn");
+          btn.classList.add("mic-recording");
+          let gotSpeech = false;
+
+          rec.onresult = e => {
+            gotSpeech = true;
+            btn.classList.remove("mic-recording");
+            const txt = e.results[0][0].transcript;
+            document.getElementById("aiTextInp").value = txt;
+            askGemini();
+          };
+          rec.onerror = () => {
+            btn.classList.remove("mic-recording");
+            if (!gotSpeech) startDirectVoiceRec();
+          };
+          rec.onend = () => {
+            btn.classList.remove("mic-recording");
+          };
+          rec.start();
+          return;
+        } catch (e) {}
+      }
+      startDirectVoiceRec();
     }
-    async function askGemini() {
+
+    async function startDirectVoiceRec() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          alert("Microphone permission is not available in this WebView. Enable Microphone permission in Phone Settings -> Apps.");
+          return;
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          const reader = new FileReader();
+          reader.onload = ev => {
+            attachB64 = ev.target.result;
+            attachMime = "audio/webm";
+            attachName = "Voice Note";
+            askGemini("Listen to this voice message and respond directly (or log expense if requested).");
+          };
+          reader.readAsDataURL(blob);
+        };
+        mediaRecorder.start();
+        isRecordingVoice = true;
+        document.getElementById("aiVoiceBtn").classList.add("mic-recording");
+        document.getElementById("voiceRecBanner").style.display = "flex";
+      } catch (err) {
+        alert("Mic blocked! Go to Phone Settings -> Apps -> Campus Expense Tracker -> Permissions -> Allow Microphone.");
+      }
+    }
+
+    function stopDirectVoiceRec() {
+      if (mediaRecorder && isRecordingVoice) {
+        isRecordingVoice = false;
+        document.getElementById("aiVoiceBtn").classList.remove("mic-recording");
+        document.getElementById("voiceRecBanner").style.display = "none";
+        mediaRecorder.stop();
+      }
+    }
+
+    function sendQuickAi(promptText) {
+      document.getElementById("aiTextInp").value = promptText;
+      askGemini();
+    }
+
+    async function callGeminiWithFallback(parts) {
+      const selected = document.getElementById("aiModelSelect").value || "gemini-4-hydrogen";
+      const candidates = [selected, "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+      const uniqueModels = [...new Set(candidates)];
+
+      let lastErr = "";
+      for (const model of uniqueModels) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${CFG.geminiApiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts }] })
+          });
+          const data = await res.json();
+          const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (ans) return ans;
+          lastErr = data?.error?.message || "Empty response";
+        } catch (e) {
+          lastErr = e.message;
+        }
+      }
+      throw new Error(lastErr || "All models failed");
+    }
+
+    async function askGemini(overridePrompt) {
       const inp = document.getElementById("aiTextInp");
-      const q = inp.value.trim();
-      if (!q && !imgB64) return;
+      const q = (overridePrompt !== undefined ? overridePrompt : inp.value).trim();
+      if (!q && !attachB64) return;
+
       const c = chats.find(x => x.id === curChatId);
-      const attach = imgB64, mime = imgMime;
-      c.msgs.push({ role: "user", text: q || "Analyze image", img: attach });
-      if (c.msgs.length === 2 && q) c.title = q.slice(0, 24);
-      inp.value = ""; clearAiImg();
-      c.msgs.push({ role: "ai", text: "⏳ Thinking..." });
+      const curAttach = attachB64;
+      const curMime = attachMime;
+      const curName = attachName;
+
+      c.msgs.push({
+        role: "user",
+        text: q || `Uploaded: ${curName}`,
+        img: curAttach,
+        mime: curMime,
+        fileLabel: curName
+      });
+      if (c.msgs.length === 2 && q && overridePrompt === undefined) {
+        c.title = q.slice(0, 24);
+      }
+
+      if (overridePrompt === undefined) inp.value = "";
+      clearAiAttach();
+
+      c.msgs.push({ role: "ai", text: "⏳ Analyzing with Gemini 4..." });
       renderAiChat();
 
-      const ctx = `You are Ayan's smart expense assistant. Reply naturally in Bengali or English matching Ayan's query.
-Today (IST): ${getISTDateDDMMYYYY(0)}
-Monthly Budget Limit: ₹${monthlyLimit}
-Live Fuel Budget: ${JSON.stringify(liveBudgetObj || "No Budget Set")}
-Total Logged Days: ${allLogs.length}
-All Expense Logs: ${JSON.stringify(allLogs.slice(0, 90))}`;
+      const todayStr = getISTDateDDMMYYYY(0);
+      const todayLog = allLogs.find(x => x.date === todayStr) || { date: todayStr, morning: "-", noon: "-", afternoon: "-", night: "-", other: "-", total: 0 };
 
-      const parts = [{ text: ctx + "\n\nUser: " + (q || "Analyze this receipt/image.") }];
-      if (attach) parts.push({ inlineData: { mimeType: mime, data: attach.split(",")[1] } });
+      const sysPrompt = `You are Ayan's smart personal finance AI assistant inside Campus Expense Tracker.
+Reply naturally, concisely, and warmly in the same language Ayan asks (Bengali or English).
+Current Date (IST): ${todayStr}
+Today's Existing Log: ${JSON.stringify(todayLog)}
+Monthly Budget Limit: ₹${monthlyLimit}
+Live Client Fuel Budget: ${JSON.stringify(liveBudgetObj || "No Budget Set")}
+Total Logged Days: ${allLogs.length}
+Recent 60 Days Logs: ${JSON.stringify(allLogs.slice(0, 60))}
+
+AGENTIC EXPENSE LOGGING RULE:
+If Ayan asks to add, record, or update an expense (or uploads a receipt/bill asking to log it), merge the new items with Today's Existing Log (e.g., if morning already has "5 (chop)" and he adds 15 tea, make morning "5 (chop) + 15 (tea)") and append this exact JSON command on a new line at the very end of your reply:
+[ADD_EXPENSE:{"date":"${todayStr}","morning":"...","noon":"...","afternoon":"...","night":"...","other":"..."}]`;
+
+      const parts = [{ text: sysPrompt + "\n\nUser: " + (q || "Analyze this uploaded file/receipt.") }];
+      if (curAttach && curAttach.includes(",")) {
+        parts.push({ inlineData: { mimeType: curMime, data: curAttach.split(",")[1] } });
+      }
 
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${CFG.geminiApiKey}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts }] })
-        });
-        const data = await res.json();
-        const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response.";
-        c.msgs[c.msgs.length - 1].text = ans;
-        saveChats(); renderAiChat();
+        let ans = await callGeminiWithFallback(parts);
+        let autoBadge = "";
+
+        const actionMatch = ans.match(/\[ADD_EXPENSE:(\{[\s\S]*?\})\]/);
+        if (actionMatch) {
+          ans = ans.replace(actionMatch[0], "").trim();
+          try {
+            const parsedExp = JSON.parse(actionMatch[1]);
+            const saved = await saveRecordObject(parsedExp);
+            autoBadge = `✅ Auto-Saved (${saved.date}): Day Total ₹${saved.total}`;
+          } catch (err) {}
+        }
+
+        const lastMsg = c.msgs[c.msgs.length - 1];
+        lastMsg.text = ans;
+        if (autoBadge) lastMsg.autoSavedBadge = autoBadge;
+        saveChats();
+        renderAiChat();
+
         if (speakReplies && "speechSynthesis" in window) {
           const u = new SpeechSynthesisUtterance(ans.replace(/[*#_]/g, ""));
           u.lang = /[\u0980-\u09FF]/.test(ans) ? "bn-IN" : "en-IN";
           speechSynthesis.speak(u);
         }
       } catch (e) {
-        c.msgs[c.msgs.length - 1].text = "⚠️ Network error.";
+        c.msgs[c.msgs.length - 1].text = "⚠️ Error: " + e.message;
         renderAiChat();
       }
     }
@@ -1947,6 +2345,12 @@ All Expense Logs: ${JSON.stringify(allLogs.slice(0, 90))}`;
       document.getElementById("tab-" + name).classList.add("active");
       btn.classList.add("active");
       if (name === "analytics") renderAnalyticsCharts();
+      if (name === "ai") {
+        setTimeout(() => {
+          const chatBox = document.getElementById("aiChatBox");
+          if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+        }, 80);
+      }
     }
     function togglePrivacy() {
       document.body.classList.toggle("privacy-on");
