@@ -36,7 +36,6 @@
       user-select: none;
     }
 
-    /* Hide bottom nav when soft keyboard opens so input box is never covered */
     body.kb-open .bottom-nav {
       display: none !important;
     }
@@ -337,7 +336,7 @@
     .st-ringing { background: rgba(245, 158, 11, 0.25); color: #fcd34d; }
     .st-seen { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
 
-    /* ================= ADVANCED AI CHAT UI ================= */
+    /* ================= ADVANCED AI CHAT & GEMINI LIVE VOICE UI ================= */
     .ai-box {
       display: flex;
       flex-direction: column;
@@ -380,6 +379,32 @@
       border: 1px solid var(--border);
       border-bottom-left-radius: 4px;
     }
+    .msg-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .speak-msg-btn {
+      background: rgba(139, 92, 246, 0.18);
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      color: #ddd6fe;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .speak-msg-btn.speaking {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
     .ai-quick-prompts {
       display: flex;
       gap: 6px;
@@ -399,6 +424,20 @@
       white-space: nowrap;
       cursor: pointer;
     }
+    .live-talk-pill {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      border: none;
+      color: #fff;
+      padding: 6px 11px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
+    }
     .mic-recording {
       background: #ef4444 !important;
       color: #fff !important;
@@ -407,6 +446,62 @@
     @keyframes pulseMic {
       0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
       50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+
+    /* Full-Screen Gemini Live Talk Overlay */
+    #liveTalkOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #1e133b 0%, #07050f 75%);
+      z-index: 500;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 20px 42px;
+    }
+    .live-orb-wrap {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .live-orb {
+      width: 135px;
+      height: 135px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #c084fc, #6366f1 60%, #1e1b4b);
+      box-shadow: 0 0 50px rgba(168, 85, 247, 0.65);
+      transition: all 0.35s ease;
+    }
+    .orb-listening .live-orb {
+      background: radial-gradient(circle at 30% 30%, #f472b6, #9333ea 60%, #3b0764);
+      box-shadow: 0 0 65px rgba(236, 72, 153, 0.8);
+      animation: orbBreath 1.4s infinite ease-in-out;
+    }
+    .orb-thinking .live-orb {
+      background: radial-gradient(circle at 30% 30%, #fbbf24, #d97706 60%, #451a03);
+      box-shadow: 0 0 65px rgba(245, 158, 11, 0.8);
+      animation: orbSpin 1.2s infinite linear;
+    }
+    .orb-speaking .live-orb {
+      background: radial-gradient(circle at 30% 30%, #34d399, #0ea5e9 60%, #082f49);
+      box-shadow: 0 0 75px rgba(16, 185, 129, 0.85);
+      animation: orbSpeak 0.65s infinite alternate ease-in-out;
+    }
+    @keyframes orbBreath {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    @keyframes orbSpeak {
+      0% { transform: scale(0.96); }
+      100% { transform: scale(1.18); }
+    }
+    @keyframes orbSpin {
+      0% { transform: rotate(0deg) scale(1.03); }
+      100% { transform: rotate(360deg) scale(1.03); }
     }
 
     .bottom-nav {
@@ -789,10 +884,10 @@
         </div>
       </div>
 
-      <!-- Custom Audio + Reset to Default Ringtone -->
+      <!-- Ultra-Fast Parallel Audio Uploader + Reset to Default -->
       <div class="card">
         <div class="budget-top">
-          <h3 style="font-size:14px; font-weight:800;">🎵 Alert Ringtone (Custom or Default)</h3>
+          <h3 style="font-size:14px; font-weight:800;">🎵 Alert Ringtone (Ultra-Fast Upload)</h3>
           <button class="set-limit-btn" style="background:rgba(56,189,248,0.16); color:#7dd3fc; border-color:rgba(56,189,248,0.35);" onclick="resetToDefaultRingtone()">🔄 Use Default Tone</button>
         </div>
         <div class="mb-11">
@@ -802,7 +897,12 @@
         <div class="mb-11">
           <label class="field-lbl">Upload Custom MP3 / Audio (Max 15 MB)</label>
           <button class="set-limit-btn" style="width:100%; padding:11px; text-align:left;" onclick="document.getElementById('audioFilePicker').click()">📂 Choose Audio File (MP3 / WAV / M4A)...</button>
-          <input type="file" id="audioFilePicker" accept="audio/*" style="position:absolute; opacity:0; width:1px; height:1px; pointer-events:none;" onchange="uploadDeviceAudioChunked(this)" />
+          <input type="file" id="audioFilePicker" accept="audio/*" style="position:absolute; opacity:0; width:1px; height:1px; pointer-events:none;" onchange="uploadDeviceAudioFast(this)" />
+        </div>
+        <div id="audioUploadProgWrap" style="display:none; margin-bottom:8px;">
+          <div class="prog-track" style="height:8px; margin:4px 0;">
+            <div class="prog-fill" id="audioUploadProgBar" style="width:0%; background:#10b981;"></div>
+          </div>
         </div>
         <div id="audioInfoTxt" style="font-size:11.5px; color:var(--muted);">Using built-in default ringtone.</div>
       </div>
@@ -816,28 +916,32 @@
       </div>
     </div>
 
-    <!-- TAB 5: ADVANCED GEMINI 4 AI MODE -->
+    <!-- TAB 5: GEMINI AI MODE + REAL GEMINI VOICE + LIVE TALK MODE -->
     <div id="tab-ai" class="tab-pane">
       <div class="ai-box" id="aiContainerBox">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:5px;">
-          <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-            <button class="set-limit-btn" style="padding:6px 10px;" onclick="openChatDrawer()">☰</button>
-            <select id="aiModelSelect" class="set-limit-btn" style="max-width:165px; padding:6px 8px; color:#c4b5fd;" onchange="localStorage.setItem('cet_ai_model', this.value)">
-              <option value="gemini-4-hydrogen">⚡ Gemini 4 Hydrogen</option>
-              <option value="gemini-3.8-flash">🚀 Gemini 3.8 Flash</option>
-              <option value="gemini-3.5-flash-lite">💨 Gemini 3.5 Flash-Lite</option>
-              <option value="gemini-4-neon">🧠 Gemini 4 Neon</option>
+          <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+            <button class="set-limit-btn" style="padding:6px 9px;" onclick="openChatDrawer()">☰</button>
+            <select id="aiModelSelect" class="set-limit-btn" style="max-width:132px; padding:6px 7px; color:#c4b5fd;" onchange="localStorage.setItem('cet_ai_model', this.value)">
+              <option value="gemini-2.5-flash">⚡ Gemini 2.5 Flash</option>
+              <option value="gemini-2.5-pro">🧠 Gemini 2.5 Pro</option>
+              <option value="gemini-2.0-flash">🚀 Gemini 2.0 Flash</option>
+            </select>
+            <select id="geminiVoiceSelect" class="set-limit-btn" style="max-width:85px; padding:6px 6px; color:#6ee7b7;" onchange="localStorage.setItem('cet_gemini_voice', this.value)" title="Gemini Voice">
+              <option value="Aoede">👩 Aoede</option>
+              <option value="Kore">👩 Kore</option>
+              <option value="Puck">👨 Puck</option>
+              <option value="Charon">👨 Charon</option>
             </select>
           </div>
-          <div style="display:flex; gap:5px;">
-            <button class="set-limit-btn" style="padding:6px 9px;" id="aiSpeakToggle" onclick="toggleSpeakAi()" title="Auto Speak Replies">🔇</button>
-            <button class="set-limit-btn" style="padding:6px 10px;" onclick="newAiChat()">+ New</button>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <button class="live-talk-pill" onclick="openLiveTalkMode()">🎙️ Live</button>
+            <button class="set-limit-btn" style="padding:6px 9px;" onclick="newAiChat()">+ New</button>
           </div>
         </div>
 
         <div class="ai-msgs" id="aiChatBox"></div>
 
-        <!-- Smart AI Action Chips -->
         <div class="ai-quick-prompts" id="aiQuickChips">
           <button class="ai-q-chip" onclick="sendQuickAi('এই সপ্তাহের ও মাসের খরচের সম্পূর্ণ বিশ্লেষণ দাও')">📊 Expense Analysis</button>
           <button class="ai-q-chip" onclick="sendQuickAi('বাজেট ঠিক রাখতে বাকি দিনগুলোতে দিনে কত খরচ করা উচিত?')">💡 Budget Advice</button>
@@ -861,7 +965,7 @@
             <button type="button" class="hdr-icon-btn" onclick="document.getElementById('aiFileInp').click()" title="Upload Image, PDF, or Audio">📎</button>
             <input type="file" id="aiFileInp" accept="image/*,application/pdf,audio/*,text/*,.csv" style="position:absolute; opacity:0; width:1px; height:1px; pointer-events:none;" onchange="pickAiFile(this)" />
             <button type="button" class="hdr-icon-btn" id="aiVoiceBtn" onclick="toggleAiMic()" title="Voice Input">🎤</button>
-            <input type="text" id="aiTextInp" class="inp" style="padding:10px;" placeholder="Ask Gemini 4 or say 'Add ₹20 tea'..." onkeydown="if(event.key==='Enter') askGemini()" />
+            <input type="text" id="aiTextInp" class="inp" style="padding:10px;" placeholder="Ask Gemini or say 'Add ₹20 tea'..." onkeydown="if(event.key==='Enter') askGemini()" />
             <button type="button" class="hdr-icon-btn" style="background:var(--purple); color:#fff;" onclick="askGemini()">➤</button>
           </div>
         </div>
@@ -874,6 +978,38 @@
       <button class="nav-btn" onclick="goTab('ledger', this)"><span>📒</span><span id="nav_ledger">Ledger</span></button>
       <button class="nav-btn" onclick="goTab('alert', this)"><span>🔔</span><span id="nav_alert">Alert</span></button>
       <button class="nav-btn" onclick="goTab('ai', this)"><span>✨</span><span id="nav_ai">AI Mode</span></button>
+    </div>
+  </div>
+
+  <!-- ================= FULL-SCREEN GEMINI LIVE TALK MODE OVERLAY ================= -->
+  <div id="liveTalkOverlay">
+    <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:14px; font-weight:800; color:#f8fafc;">✨ Gemini Live Voice</span>
+        <select id="liveTalkVoiceSel" class="set-limit-btn" style="padding:5px 9px; color:#c4b5fd;" onchange="syncVoiceChoice(this.value)">
+          <option value="Aoede">Aoede (Natural)</option>
+          <option value="Kore">Kore (Warm)</option>
+          <option value="Puck">Puck (Expressive)</option>
+          <option value="Charon">Charon (Calm)</option>
+        </select>
+      </div>
+      <button class="set-limit-btn" onclick="closeLiveTalkMode()">✕ Exit</button>
+    </div>
+
+    <div style="text-align:center; max-width:340px;">
+      <div class="live-orb-wrap orb-listening" id="liveOrbContainer" style="margin:0 auto 24px;" onclick="interruptOrManualSendLive()">
+        <div class="live-orb"></div>
+      </div>
+      <div id="liveTalkStatus" style="font-size:18px; font-weight:800; color:#fff; margin-bottom:10px;">Listening to you...</div>
+      <div id="liveTalkSubtext" style="font-size:13px; color:#94a3b8; line-height:1.5; min-height:42px;">
+        কথা বলো অয়ন—খরচের হিসাব, বাজেট বা যেকোনো কিছু জিজ্ঞেস করো!
+      </div>
+    </div>
+
+    <div style="display:flex; gap:18px; align-items:center;">
+      <button id="liveMicMuteBtn" onclick="toggleLiveTalkMic()" style="width:62px; height:62px; border-radius:50%; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.08); color:#fff; font-size:24px; cursor:pointer;">🎤</button>
+      <button id="liveSendNowBtn" onclick="interruptOrManualSendLive()" style="padding:16px 24px; border-radius:30px; border:none; background:linear-gradient(135deg,#8b5cf6,#ec4899); color:#fff; font-size:14px; font-weight:800; cursor:pointer;">Tap to Reply ➤</button>
+      <button onclick="closeLiveTalkMode()" style="width:62px; height:62px; border-radius:50%; border:none; background:#ef4444; color:#fff; font-size:22px; font-weight:800; cursor:pointer;">✕</button>
     </div>
   </div>
 
@@ -1015,18 +1151,15 @@
     firebase.initializeApp(CFG.firebaseConfig);
     const db = firebase.database();
 
-    // ================= KEYBOARD & VIEWPORT FIX (NEVER COVERS CHAT INPUT) =================
+    // ================= KEYBOARD & VIEWPORT FIX =================
     function setupViewportKeyboardHandler() {
       const adjustLayout = () => {
         const vv = window.visualViewport;
         const vh = vv ? vv.height : window.innerHeight;
         const isKbOpen = vv ? (vv.height < window.screen.height * 0.72) : false;
 
-        if (isKbOpen) {
-          document.body.classList.add("kb-open");
-        } else {
-          document.body.classList.remove("kb-open");
-        }
+        if (isKbOpen) document.body.classList.add("kb-open");
+        else document.body.classList.remove("kb-open");
 
         const aiBox = document.getElementById("aiContainerBox");
         const hdr = document.getElementById("mainHeaderCard");
@@ -1781,8 +1914,7 @@
       badge.textContent = `₹${left} / ₹${total} (${pct}%)`;
     }
 
-    // ================= ALERT, LIVE VOLUME ADJUSTMENT WHILE RINGING & DEFAULT RINGTONE RESET =================
-    let currentActiveAlertId = null;
+    // ================= ALERT, LIVE VOLUME & ULTRA-FAST PARALLEL AUDIO UPLOADER =================
     let volSyncDebounce = null;
     let msgSyncDebounce = null;
 
@@ -1828,7 +1960,6 @@
       const msg = document.getElementById("alertMsgInp").value.trim() || "জরুরি দরকার! একটু কথা আছে।";
       const volume = Number(document.getElementById("volSlider").value);
       const id = "al_" + Date.now();
-      currentActiveAlertId = id;
       const targetLabel = target === "ALL" ? "All Devices" : (devicesMap[target]?.label || target);
 
       db.ref("active_alert").set({ id, status: "active", target, msg, volume, useCustomAudio: true, timestamp: Date.now() });
@@ -1868,10 +1999,11 @@
         await db.ref(`devices/${dev}/syncedAudio`).set("Default");
       }
       checkDeviceAudio();
-      alert("✅ Reset to built-in Default Ringtone! Target phone will switch back within 4 seconds.");
+      alert("✅ Reset to built-in Default Ringtone!");
     }
 
-    function uploadDeviceAudioChunked(inp) {
+    // Ultra-Fast Parallel Audio Uploader (1.5MB chunks uploaded concurrently in batches)
+    function uploadDeviceAudioFast(inp) {
       const file = inp.files[0];
       if (!file) return;
       const maxBytes = 15 * 1024 * 1024;
@@ -1882,22 +2014,40 @@
       }
       const dev = document.getElementById("audioDevSelect").value;
       const statusEl = document.getElementById("audioInfoTxt");
-      statusEl.innerHTML = `<span style="color:#fbbf24;">⏳ Reading ${(file.size / (1024 * 1024)).toFixed(2)} MB audio...</span>`;
+      const progWrap = document.getElementById("audioUploadProgWrap");
+      const progBar = document.getElementById("audioUploadProgBar");
+
+      progWrap.style.display = "block";
+      progBar.style.width = "10%";
+      statusEl.innerHTML = `<span style="color:#fbbf24;">⚡ Preparing ${(file.size / (1024 * 1024)).toFixed(2)} MB audio...</span>`;
 
       const reader = new FileReader();
       reader.onload = async e => {
         try {
           const fullDataUrl = e.target.result;
           const rawB64 = fullDataUrl.includes(",") ? fullDataUrl.split(",")[1] : fullDataUrl;
-          const CHUNK_SIZE = 500000;
+          // 1.5MB per chunk (1,500,000 is divisible by 4) + Parallel upload!
+          const CHUNK_SIZE = 1500000;
           const totalChunks = Math.ceil(rawB64.length / CHUNK_SIZE);
 
           await db.ref("device_audio/" + dev).remove();
 
-          for (let i = 0; i < totalChunks; i++) {
-            statusEl.innerHTML = `<span style="color:#fbbf24;">⏳ Uploading part ${i + 1} of ${totalChunks}...</span>`;
-            const chunk = rawB64.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-            await db.ref(`device_audio/${dev}/chunks/${i}`).set(chunk);
+          let completed = 0;
+          const BATCH_SIZE = 4;
+          for (let start = 0; start < totalChunks; start += BATCH_SIZE) {
+            const batchPromises = [];
+            for (let i = start; i < Math.min(start + BATCH_SIZE, totalChunks); i++) {
+              const chunk = rawB64.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+              batchPromises.push(
+                db.ref(`device_audio/${dev}/chunks/${i}`).set(chunk).then(() => {
+                  completed++;
+                  const pct = Math.round((completed / totalChunks) * 95);
+                  progBar.style.width = pct + "%";
+                  statusEl.innerHTML = `<span style="color:#38bdf8;">⚡ Uploading fast: ${pct}% (${completed}/${totalChunks})...</span>`;
+                })
+              );
+            }
+            await Promise.all(batchPromises);
           }
 
           await db.ref(`device_audio/${dev}/meta`).set({
@@ -1907,10 +2057,13 @@
             updatedAt: Date.now()
           });
 
+          progBar.style.width = "100%";
+          setTimeout(() => { progWrap.style.display = "none"; }, 800);
           inp.value = "";
           checkDeviceAudio();
-          alert(`✅ Uploaded "${file.name}"! Target device will auto-download it within 5 seconds.`);
+          alert(`⚡ Uploaded "${file.name}"! Target device will sync it within 4 seconds.`);
         } catch (err) {
+          progWrap.style.display = "none";
           statusEl.innerHTML = `<span style="color:#f87171;">❌ Upload failed: ${err.message}</span>`;
         }
       };
@@ -2027,11 +2180,352 @@
       }
     }
 
-    // ================= ADVANCED GEMINI 4 AI MODE (MARKDOWN + MULTIMODAL FILE + DUAL VOICE + AUTO-ENTRY) =================
+    // ================= GEMINI REAL HUMAN VOICE ENGINE (PCM -> WAV + TTS) =================
+    let activeVoiceAudio = null;
+    let activeSpeakerBtn = null;
+
+    function stopCurrentGeminiVoice() {
+      if (activeVoiceAudio) {
+        try { activeVoiceAudio.pause(); activeVoiceAudio.src = ""; } catch (e) {}
+        activeVoiceAudio = null;
+      }
+      if (activeSpeakerBtn) {
+        activeSpeakerBtn.classList.remove("speaking");
+        activeSpeakerBtn.innerHTML = "🔊 Listen";
+        activeSpeakerBtn = null;
+      }
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    function pcmBase64ToWavBlob(base64Pcm, sampleRate = 24000) {
+      const rawBin = atob(base64Pcm);
+      const pcmLen = rawBin.length;
+      const wavBuffer = new ArrayBuffer(44 + pcmLen);
+      const view = new DataView(wavBuffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + pcmLen, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, pcmLen, true);
+
+      const bytes = new Uint8Array(wavBuffer, 44);
+      for (let i = 0; i < pcmLen; i++) bytes[i] = rawBin.charCodeAt(i);
+
+      return new Blob([wavBuffer], { type: "audio/wav" });
+    }
+
+    async function speakWithGeminiRealVoice(rawText, btnEl = null, onFinish = null) {
+      if (btnEl && activeSpeakerBtn === btnEl) {
+        stopCurrentGeminiVoice();
+        return;
+      }
+      stopCurrentGeminiVoice();
+
+      const cleanText = String(rawText || "")
+        .replace(/[*#_`~]/g, "")
+        .replace(/\[ADD_EXPENSE:[\s\S]*?\]/g, "")
+        .trim();
+      if (!cleanText) {
+        if (onFinish) onFinish();
+        return;
+      }
+
+      if (btnEl) {
+        activeSpeakerBtn = btnEl;
+        btnEl.classList.add("speaking");
+        btnEl.innerHTML = "⏳ Loading voice...";
+      }
+
+      const voiceName = document.getElementById("geminiVoiceSelect")?.value || localStorage.getItem("cet_gemini_voice") || "Aoede";
+      const ttsModels = ["gemini-2.5-flash-preview-tts", "gemini-2.5-flash", "gemini-2.0-flash"];
+
+      for (const model of ttsModels) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${CFG.geminiApiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{
+                  text: `Read the following message aloud naturally with warm, realistic human tone and emotion in the exact language it is written (Bengali, Hindi, or English). Output ONLY the spoken audio of this text:\n\n${cleanText}`
+                }]
+              }],
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: voiceName }
+                  }
+                }
+              }
+            })
+          });
+
+          const data = await res.json();
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+          if (audioPart) {
+            const mime = audioPart.inlineData.mimeType || "audio/pcm;rate=24000";
+            const b64 = audioPart.inlineData.data;
+            let blob;
+            if (mime.includes("pcm") || mime.includes("L16") || mime.includes("raw")) {
+              const rateMatch = mime.match(/rate=(\d+)/);
+              const rate = rateMatch ? Number(rateMatch[1]) : 24000;
+              blob = pcmBase64ToWavBlob(b64, rate);
+            } else {
+              const bin = atob(b64);
+              const arr = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+              blob = new Blob([arr], { type: mime });
+            }
+
+            const url = URL.createObjectURL(blob);
+            const audio = new Audio(url);
+            activeVoiceAudio = audio;
+            if (btnEl) btnEl.innerHTML = "⏹ Stop";
+
+            audio.onended = () => {
+              URL.revokeObjectURL(url);
+              stopCurrentGeminiVoice();
+              if (onFinish) onFinish();
+            };
+            audio.onerror = () => {
+              URL.revokeObjectURL(url);
+              stopCurrentGeminiVoice();
+              if (onFinish) onFinish();
+            };
+            await audio.play();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Fallback to device speech if offline/quota
+      if ("speechSynthesis" in window) {
+        if (btnEl) btnEl.innerHTML = "⏹ Stop";
+        const u = new SpeechSynthesisUtterance(cleanText);
+        u.lang = /[\u0980-\u09FF]/.test(cleanText) ? "bn-IN" : "en-IN";
+        u.onend = () => { stopCurrentGeminiVoice(); if (onFinish) onFinish(); };
+        window.speechSynthesis.speak(u);
+      } else {
+        stopCurrentGeminiVoice();
+        if (onFinish) onFinish();
+      }
+    }
+
+    function syncVoiceChoice(v) {
+      localStorage.setItem("cet_gemini_voice", v);
+      const s1 = document.getElementById("geminiVoiceSelect");
+      const s2 = document.getElementById("liveTalkVoiceSel");
+      if (s1) s1.value = v;
+      if (s2) s2.value = v;
+    }
+
+    // ================= GEMINI LIVE TALK MODE (FULL-SCREEN CONVERSATIONAL VOICE) =================
+    let isLiveTalkOpen = false;
+    let isLiveMicMuted = false;
+    let liveRecognition = null;
+    let liveRecorder = null;
+    let liveAudioChunks = [];
+    let liveSilenceTimer = null;
+
+    function openLiveTalkMode() {
+      stopCurrentGeminiVoice();
+      isLiveTalkOpen = true;
+      isLiveMicMuted = false;
+      document.getElementById("liveMicMuteBtn").style.background = "rgba(255,255,255,0.08)";
+      document.getElementById("liveTalkOverlay").style.display = "flex";
+      startLiveTalkListening();
+    }
+
+    function closeLiveTalkMode() {
+      isLiveTalkOpen = false;
+      clearTimeout(liveSilenceTimer);
+      stopCurrentGeminiVoice();
+      if (liveRecognition) {
+        try { liveRecognition.abort(); } catch (e) {}
+        liveRecognition = null;
+      }
+      if (liveRecorder && liveRecorder.state !== "inactive") {
+        try { liveRecorder.stop(); } catch (e) {}
+      }
+      document.getElementById("liveTalkOverlay").style.display = "none";
+    }
+
+    function setLiveOrbState(state, title, sub) {
+      const wrap = document.getElementById("liveOrbContainer");
+      wrap.classList.remove("orb-listening", "orb-thinking", "orb-speaking");
+      wrap.classList.add("orb-" + state);
+      document.getElementById("liveTalkStatus").textContent = title;
+      if (sub !== undefined) document.getElementById("liveTalkSubtext").textContent = sub;
+    }
+
+    function toggleLiveTalkMic() {
+      isLiveMicMuted = !isLiveMicMuted;
+      const btn = document.getElementById("liveMicMuteBtn");
+      if (isLiveMicMuted) {
+        btn.style.background = "#ef4444";
+        if (liveRecognition) { try { liveRecognition.abort(); } catch (e) {} }
+        if (liveRecorder && liveRecorder.state !== "inactive") { try { liveRecorder.stop(); } catch (e) {} }
+        setLiveOrbState("thinking", "Mic Muted", "Tap mic button to unmute and talk");
+      } else {
+        btn.style.background = "rgba(255,255,255,0.08)";
+        startLiveTalkListening();
+      }
+    }
+
+    function interruptOrManualSendLive() {
+      stopCurrentGeminiVoice();
+      if (liveRecorder && liveRecorder.state === "recording") {
+        liveRecorder.stop();
+        return;
+      }
+      startLiveTalkListening();
+    }
+
+    async function startLiveTalkListening() {
+      if (!isLiveTalkOpen || isLiveMicMuted) return;
+      setLiveOrbState("listening", "Listening to you...", "কথা বলো অয়ন—আমি শুনছি...");
+
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SR) {
+        try {
+          liveRecognition = new SR();
+          liveRecognition.lang = adminLang === "bn" ? "bn-IN" : "en-IN";
+          liveRecognition.interimResults = true;
+          let finalTranscript = "";
+
+          liveRecognition.onresult = (e) => {
+            let interim = "";
+            for (let i = e.resultIndex; i < e.results.length; i++) {
+              if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript;
+              else interim += e.results[i][0].transcript;
+            }
+            document.getElementById("liveTalkSubtext").textContent = finalTranscript || interim || "Listening...";
+          };
+
+          liveRecognition.onend = () => {
+            if (!isLiveTalkOpen || isLiveMicMuted) return;
+            if (finalTranscript.trim()) {
+              processLiveTalkTurn(finalTranscript.trim(), null);
+            } else {
+              // Fallback to direct audio recorder if SpeechRecognition returned empty
+              startLiveDirectAudioCapture();
+            }
+          };
+
+          liveRecognition.onerror = () => {
+            if (isLiveTalkOpen && !isLiveMicMuted) startLiveDirectAudioCapture();
+          };
+
+          liveRecognition.start();
+          return;
+        } catch (e) {}
+      }
+      startLiveDirectAudioCapture();
+    }
+
+    async function startLiveDirectAudioCapture() {
+      if (!isLiveTalkOpen || isLiveMicMuted) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        liveAudioChunks = [];
+        liveRecorder = new MediaRecorder(stream);
+        liveRecorder.ondataavailable = e => { if (e.data.size > 0) liveAudioChunks.push(e.data); };
+        liveRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          if (!isLiveTalkOpen || isLiveMicMuted || liveAudioChunks.length === 0) return;
+          const blob = new Blob(liveAudioChunks, { type: "audio/webm" });
+          const reader = new FileReader();
+          reader.onload = ev => {
+            processLiveTalkTurn(null, ev.target.result);
+          };
+          reader.readAsDataURL(blob);
+        };
+        liveRecorder.start();
+        setLiveOrbState("listening", "Listening (Voice Mode)...", "কথা শেষ হলে 'Tap to Reply ➤' চাপো বা ৬ সেকেন্ড অপেক্ষা করো");
+        clearTimeout(liveSilenceTimer);
+        liveSilenceTimer = setTimeout(() => {
+          if (liveRecorder && liveRecorder.state === "recording") liveRecorder.stop();
+        }, 6500);
+      } catch (err) {
+        setLiveOrbState("thinking", "Microphone Permission Needed", "Install updated Admin APK or allow Microphone in Phone Settings.");
+      }
+    }
+
+    async function processLiveTalkTurn(spokenText, audioDataUrl) {
+      if (!isLiveTalkOpen) return;
+      clearTimeout(liveSilenceTimer);
+      setLiveOrbState("thinking", "Gemini is thinking...", spokenText ? `"${spokenText}"` : "Processing your voice...");
+
+      const c = chats.find(x => x.id === curChatId);
+      c.msgs.push({ role: "user", text: spokenText || "🎙️ [Live Voice Message]" });
+      renderAiChat();
+
+      const todayStr = getISTDateDDMMYYYY(0);
+      const todayLog = allLogs.find(x => x.date === todayStr) || { date: todayStr, morning: "-", noon: "-", afternoon: "-", night: "-", other: "-", total: 0 };
+
+      const livePrompt = `You are Ayan's close, friendly AI companion in a LIVE VOICE CALL.
+Keep your reply short, natural, conversational (2-3 sentences max), and speak like a real human friend in Bengali or English matching Ayan. Do NOT use markdown bullets or symbols.
+Today (IST): ${todayStr}
+Today's Log: ${JSON.stringify(todayLog)}
+Monthly Limit: ₹${monthlyLimit} | Fuel Budget: ${JSON.stringify(liveBudgetObj || "None")}
+Recent Logs: ${JSON.stringify(allLogs.slice(0, 30))}
+If Ayan asks to add an expense, append [ADD_EXPENSE:{"date":"${todayStr}","morning":"...","noon":"...","afternoon":"...","night":"...","other":"..."}] at the end.`;
+
+      const parts = [{ text: livePrompt + (spokenText ? `\n\nAyan said: ${spokenText}` : "\n\nListen to Ayan's voice message and reply naturally.") }];
+      if (audioDataUrl && audioDataUrl.includes(",")) {
+        parts.push({ inlineData: { mimeType: "audio/webm", data: audioDataUrl.split(",")[1] } });
+      }
+
+      try {
+        let reply = await callGeminiWithFallback(parts);
+        let autoBadge = "";
+        const actionMatch = reply.match(/\[ADD_EXPENSE:(\{[\s\S]*?\})\]/);
+        if (actionMatch) {
+          reply = reply.replace(actionMatch[0], "").trim();
+          try {
+            const saved = await saveRecordObject(JSON.parse(actionMatch[1]));
+            autoBadge = `✅ Auto-Saved (${saved.date}): ₹${saved.total}`;
+          } catch (e) {}
+        }
+
+        c.msgs.push({ role: "ai", text: reply, autoSavedBadge: autoBadge || undefined });
+        saveChats();
+        renderAiChat();
+
+        if (!isLiveTalkOpen) return;
+        setLiveOrbState("speaking", "Gemini is speaking...", reply);
+
+        await speakWithGeminiRealVoice(reply, null, () => {
+          if (isLiveTalkOpen && !isLiveMicMuted) {
+            setTimeout(() => startLiveTalkListening(), 350);
+          }
+        });
+      } catch (e) {
+        setLiveOrbState("thinking", "Connection hiccup", "Tap orb to try again");
+      }
+    }
+
+    // ================= AI CHAT & MULTIMODAL FILE UPLOAD =================
     let chats = JSON.parse(localStorage.getItem("cet_ai_chats") || "[]");
     let curChatId = localStorage.getItem("cet_cur_chat") || null;
     let attachB64 = null, attachMime = null, attachName = null;
-    let speakReplies = false;
 
     function formatMarkdownHtml(raw) {
       let esc = String(raw || "")
@@ -2058,10 +2552,12 @@
 
     function initAi() {
       const savedModel = localStorage.getItem("cet_ai_model");
-      if (savedModel) {
-        const sel = document.getElementById("aiModelSelect");
-        if (sel) sel.value = savedModel;
+      if (savedModel && document.getElementById("aiModelSelect")) {
+        document.getElementById("aiModelSelect").value = savedModel;
       }
+      const savedVoice = localStorage.getItem("cet_gemini_voice") || "Aoede";
+      syncVoiceChoice(savedVoice);
+
       if (chats.length === 0) newAiChat(true);
       else {
         if (!curChatId || !chats.find(c => c.id === curChatId)) curChatId = chats[0].id;
@@ -2073,10 +2569,11 @@
       localStorage.setItem("cet_cur_chat", curChatId);
     }
     function newAiChat(silent) {
+      stopCurrentGeminiVoice();
       const c = {
         id: "c_" + Date.now(),
         title: "Chat " + (chats.length + 1),
-        msgs: [{ role: "ai", text: "হ্যালো অয়ন! আমি এখন **Gemini 4 Hydrogen**-এ আপগ্রেডেড। তোর সারা জীবনের খরচের হিসাব আমার মনে আছে—যেকোনো প্রশ্ন কর, বিল/PDF/অডিও আপলোড কর, বা সরাসরি বল *'আজ সকালে ২০ টাকা চা যোগ কর'*!" }]
+        msgs: [{ role: "ai", text: "হ্যালো অয়ন! আমি এখন **Gemini Live Voice** সাপোর্টসহ রেডি। যেকোনো মেসেজের নিচে **🔊 Listen** চাপলে আমার আসল ভয়েস শুনতে পাবি, অথবা ওপরে **🎙️ Live** চেপে সরাসরি কথা বলতে পারিস!" }]
       };
       chats.unshift(c); curChatId = c.id; saveChats();
       if (!silent) renderAiChat();
@@ -2085,16 +2582,28 @@
       const c = chats.find(x => x.id === curChatId);
       if (!c) return;
       const box = document.getElementById("aiChatBox");
-      box.innerHTML = c.msgs.map(m => `
+      box.innerHTML = c.msgs.map((m, idx) => `
         <div class="bubble ${m.role === 'user' ? 'b-user' : 'b-ai'}">
           ${m.img && m.mime && m.mime.startsWith("image/") ? `<img src="${m.img}" style="max-width:175px; border-radius:10px; display:block; margin-bottom:6px;" />` : ""}
           ${m.fileLabel && (!m.mime || !m.mime.startsWith("image/")) ? `<div style="font-size:11px; background:rgba(0,0,0,0.25); padding:4px 8px; border-radius:8px; margin-bottom:5px;">📎 ${m.fileLabel}</div>` : ""}
           <div>${m.role === 'ai' ? formatMarkdownHtml(m.text) : m.text}</div>
           ${m.autoSavedBadge ? `<div style="margin-top:7px; font-size:11px; font-weight:700; color:#34d399; background:rgba(16,185,129,0.15); padding:4px 9px; border-radius:8px;">${m.autoSavedBadge}</div>` : ""}
+          ${m.role === 'ai' && !m.text.startsWith("⏳") ? `
+            <div class="msg-actions-row">
+              <button class="speak-msg-btn" onclick="speakChatMsgIdx(${idx}, this)">🔊 Listen</button>
+            </div>
+          ` : ""}
         </div>
       `).join("");
       box.scrollTop = box.scrollHeight;
     }
+
+    function speakChatMsgIdx(idx, btnEl) {
+      const c = chats.find(x => x.id === curChatId);
+      if (!c || !c.msgs[idx]) return;
+      speakWithGeminiRealVoice(c.msgs[idx].text, btnEl);
+    }
+
     function openChatDrawer() {
       document.getElementById("chatHistItems").innerHTML = chats.map(c => `
         <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner); padding:9px 11px; border-radius:12px; margin-bottom:7px;">
@@ -2143,12 +2652,6 @@
       document.getElementById("aiAttachBar").style.display = "none";
     }
 
-    function toggleSpeakAi() {
-      speakReplies = !speakReplies;
-      document.getElementById("aiSpeakToggle").textContent = speakReplies ? "🔊" : "🔇";
-    }
-
-    // Dual-mode Voice Input: Tries SpeechRecognition first, falls back to MediaRecorder -> Gemini Multimodal Audio!
     let mediaRecorder = null;
     let audioChunks = [];
     let isRecordingVoice = false;
@@ -2158,7 +2661,6 @@
         stopDirectVoiceRec();
         return;
       }
-
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SR) {
         try {
@@ -2180,9 +2682,7 @@
             btn.classList.remove("mic-recording");
             if (!gotSpeech) startDirectVoiceRec();
           };
-          rec.onend = () => {
-            btn.classList.remove("mic-recording");
-          };
+          rec.onend = () => btn.classList.remove("mic-recording");
           rec.start();
           return;
         } catch (e) {}
@@ -2193,7 +2693,7 @@
     async function startDirectVoiceRec() {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          alert("Microphone permission is not available in this WebView. Enable Microphone permission in Phone Settings -> Apps.");
+          alert("Please install the updated Admin APK (with Microphone Permission enabled) to use voice input.");
           return;
         }
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -2217,7 +2717,7 @@
         document.getElementById("aiVoiceBtn").classList.add("mic-recording");
         document.getElementById("voiceRecBanner").style.display = "flex";
       } catch (err) {
-        alert("Mic blocked! Go to Phone Settings -> Apps -> Campus Expense Tracker -> Permissions -> Allow Microphone.");
+        alert("Mic permission required! Install the updated Admin APK or allow Microphone in Phone Settings -> Apps.");
       }
     }
 
@@ -2236,8 +2736,8 @@
     }
 
     async function callGeminiWithFallback(parts) {
-      const selected = document.getElementById("aiModelSelect").value || "gemini-4-hydrogen";
-      const candidates = [selected, "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+      const selected = document.getElementById("aiModelSelect").value || "gemini-2.5-flash";
+      const candidates = [selected, "gemini-2.5-flash", "gemini-2.0-flash"];
       const uniqueModels = [...new Set(candidates)];
 
       let lastErr = "";
@@ -2283,7 +2783,7 @@
       if (overridePrompt === undefined) inp.value = "";
       clearAiAttach();
 
-      c.msgs.push({ role: "ai", text: "⏳ Analyzing with Gemini 4..." });
+      c.msgs.push({ role: "ai", text: "⏳ Thinking..." });
       renderAiChat();
 
       const todayStr = getISTDateDDMMYYYY(0);
@@ -2299,7 +2799,7 @@ Total Logged Days: ${allLogs.length}
 Recent 60 Days Logs: ${JSON.stringify(allLogs.slice(0, 60))}
 
 AGENTIC EXPENSE LOGGING RULE:
-If Ayan asks to add, record, or update an expense (or uploads a receipt/bill asking to log it), merge the new items with Today's Existing Log (e.g., if morning already has "5 (chop)" and he adds 15 tea, make morning "5 (chop) + 15 (tea)") and append this exact JSON command on a new line at the very end of your reply:
+If Ayan asks to add, record, or update an expense (or uploads a receipt/bill asking to log it), merge the new items with Today's Existing Log and append this exact JSON command on a new line at the very end of your reply:
 [ADD_EXPENSE:{"date":"${todayStr}","morning":"...","noon":"...","afternoon":"...","night":"...","other":"..."}]`;
 
       const parts = [{ text: sysPrompt + "\n\nUser: " + (q || "Analyze this uploaded file/receipt.") }];
@@ -2326,12 +2826,6 @@ If Ayan asks to add, record, or update an expense (or uploads a receipt/bill ask
         if (autoBadge) lastMsg.autoSavedBadge = autoBadge;
         saveChats();
         renderAiChat();
-
-        if (speakReplies && "speechSynthesis" in window) {
-          const u = new SpeechSynthesisUtterance(ans.replace(/[*#_]/g, ""));
-          u.lang = /[\u0980-\u09FF]/.test(ans) ? "bn-IN" : "en-IN";
-          speechSynthesis.speak(u);
-        }
       } catch (e) {
         c.msgs[c.msgs.length - 1].text = "⚠️ Error: " + e.message;
         renderAiChat();
