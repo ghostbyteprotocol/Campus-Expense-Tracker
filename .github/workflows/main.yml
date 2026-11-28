@@ -1,4 +1,4 @@
-name: Build & Release Campus Expense APK
+name: Build Campus Expense Admin APK
 
 on:
   workflow_dispatch:
@@ -26,18 +26,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Prepare Custom Icon & Build Project
+      - name: Build Capacitor & Inject Native Microphone + File Picker Support
         run: |
-          npm install --no-audit --no-fund
-          npm install -D @capacitor/assets --no-audit --no-fund
-          npm run build
-          mkdir -p assets
-          cp 15994.png assets/icon.png
-          cp 15994.png assets/splash.png
-          rm -f capacitor.config.json capacitor.config.ts
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android --no-audit --no-fund
+          mkdir -p www
+          cp index.html www/index.html
+          if [ -f "firebase-config.js" ]; then cp firebase-config.js www/firebase-config.js; fi
+
           cat << 'EOF' > capacitor.config.json
           {
-            "appId": "com.ayan.campusexpense",
+            "appId": "com.ayan.expensetracker",
             "appName": "Campus Expense",
             "webDir": "www",
             "server": {
@@ -47,22 +46,65 @@ jobs:
           }
           EOF
           npx cap add android
-          npx capacitor-assets generate --android --iconBackgroundColor '#09070e' --splashBackgroundColor '#09070e'
+
+          PKG_DIR="android/app/src/main/java/com/ayan/expensetracker"
+          mkdir -p "$PKG_DIR"
+
+          cat << 'EOF' > "$PKG_DIR/MainActivity.java"
+          package com.ayan.expensetracker;
+
+          import android.Manifest;
+          import android.content.pm.PackageManager;
+          import android.os.Bundle;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebView;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                      ActivityCompat.requestPermissions(this, new String[]{
+                          Manifest.permission.RECORD_AUDIO,
+                          Manifest.permission.MODIFY_AUDIO_SETTINGS
+                      }, 101);
+                  }
+
+                  WebView wv = this.bridge.getWebView();
+                  final WebChromeClient origClient = wv.getWebChromeClient();
+                  wv.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest request) {
+                          runOnUiThread(() -> request.grant(request.getResources()));
+                      }
+                  });
+              }
+          }
+          EOF
+
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO"\/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"\/>\n    <application/' "$MANIFEST"
+
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Build Admin APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          mv app/build/outputs/apk/debug/app-debug.apk ../Campus-Expense-Tracker.apk
+          mv app/build/outputs/apk/debug/app-debug.apk ../Campus-Expense-Admin.apk
 
-      - name: Publish to GitHub Releases
+      - name: Publish Admin APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Campus Expense Tracker v1.0.${{ github.run_number }}
-          body: "Updated with custom app icon."
-          files: Campus-Expense-Tracker.apk
+          tag_name: admin-v2.${{ github.run_number }}
+          name: Campus Expense Admin v2.${{ github.run_number }}
+          body: "Native Microphone Permission + Gemini Live Talk Mode + Ultra-Fast Audio Upload"
+          files: Campus-Expense-Admin.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
