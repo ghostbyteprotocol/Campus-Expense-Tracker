@@ -130,7 +130,7 @@
     .budget-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .set-limit-btn {
       background: var(--card-inner); border: 1px solid var(--border); color: #e2e8f0;
-      padding: 6px 12px; border-radius: 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      padding: 6px 10px; border-radius: 11px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
     .prog-track { height: 11px; background: var(--card-inner); border-radius: 10px; overflow: hidden; margin: 10px 0; }
     .prog-fill { height: 100%; background: linear-gradient(90deg, #8b5cf6, #f59e0b); border-radius: 10px; transition: width 0.5s ease; }
@@ -290,7 +290,7 @@
       </div>
       <div class="header-actions">
         <button class="hdr-icon-btn" onclick="togglePrivacy()" title="Hide/Show Amounts">👁️</button>
-        <button class="hdr-icon-btn" onclick="openControlModal()" title="PINs, Devices & Language Control">🔑</button>
+        <button class="hdr-icon-btn" onclick="openControlModal()" title="Devices, Locks & Language Control">🔑</button>
         <button class="hdr-icon-btn" onclick="lockApp()" title="Lock App">🔒</button>
       </div>
     </div>
@@ -678,7 +678,7 @@
   <div class="modal-bg" id="controlModal" onclick="if(event.target===this) closeControlModal()">
     <div class="modal-box">
       <div class="budget-top">
-        <h3 style="font-size:16px; font-weight:800;">🔑 Security, Devices & Language</h3>
+        <h3 style="font-size:16px; font-weight:800;">🔑 Device Control, Locks & Language</h3>
         <button class="set-limit-btn" onclick="closeControlModal()">✕</button>
       </div>
       <div class="mb-11" style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.28); padding:11px; border-radius:15px;">
@@ -688,24 +688,12 @@
           <button class="update-entry-btn" style="padding:10px 14px; white-space:nowrap;" onclick="saveNewAdminCalcPin()">Change PIN</button>
         </div>
       </div>
-      <div class="mb-11" style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); padding:11px; border-radius:15px;">
-        <label class="field-lbl" style="color:#fde68a;">📱 Client App 4-Digit Login PIN</label>
-        <div style="display:flex; gap:8px;">
-          <input type="tel" id="ctrlPinInp" maxlength="4" class="inp" style="text-align:center; font-size:18px; font-weight:800; letter-spacing:8px;" placeholder="2007" />
-          <button class="update-entry-btn" style="padding:10px 16px; background:linear-gradient(135deg,#f59e0b,#d97706); white-space:nowrap;" onclick="saveNewClientPin()">Save PIN</button>
-        </div>
-      </div>
-      <div class="mb-11" style="background:rgba(239,68,68,0.09); border:1px solid rgba(239,68,68,0.28); padding:11px; border-radius:15px;">
-        <label class="field-lbl" style="color:#fca5a5;">🛡️ Client Uninstall Protection PIN</label>
-        <div style="display:flex; gap:8px;">
-          <input type="tel" id="ctrlUninstallPinInp" maxlength="8" class="inp" style="text-align:center; font-size:18px; font-weight:800; letter-spacing:6px;" placeholder="Set PIN..." />
-          <button class="update-entry-btn" style="padding:10px 16px; background:linear-gradient(135deg,#ef4444,#b91c1c); white-space:nowrap;" onclick="saveNewUninstallPin()">Set PIN</button>
-        </div>
-      </div>
+
       <div class="mb-11">
-        <label class="field-lbl">Connected Client Devices (Remote Logout)</label>
+        <label class="field-lbl">Connected Client Devices (Per-Device Remote Controls)</label>
         <div id="ctrlDeviceList"></div>
       </div>
+
       <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:10px;">
         <h4 style="font-size:13px; font-weight:800; color:#c4b5fd; margin-bottom:8px;">🌐 Language & Text Editor (Both Apps)</h4>
         <div class="grid-2">
@@ -1068,7 +1056,6 @@
       handleSmartInput(inp);
     }
 
-    // Verified GET-based Sheet Writer & Deleter (No silent CORS failure)
     async function writeRowToSheet(sheetRowObj) {
       const params = new URLSearchParams({
         action: sheetRowObj.action || "upsert",
@@ -1496,14 +1483,18 @@
       en: { appTitle: "Campus Expense Tracker", appSub: "Hostel & College Daily Log", wkSpendLbl: "ACTIVE WEEK SPEND", dailyAvgLbl: "DAILY AVG", loggedDaysLbl: "Logged Days", highestDayLbl: "Highest Day", monthSpendLbl: "Month Spend", quickEntryTitle: "⚡ Quick Campus Entry", updateBtn: "Update Entry →" },
       bn: { appTitle: "Campus Expense Tracker", appSub: "হোস্টেল ও কলেজ দৈনিক হিসাব", wkSpendLbl: "এই সপ্তাহের খরচ", dailyAvgLbl: "দৈনিক গড়", loggedDaysLbl: "মোট দিন", highestDayLbl: "সর্বোচ্চ খরচ", monthSpendLbl: "এই মাসের খরচ", quickEntryTitle: "⚡ দ্রুত খরচের এন্ট্রি", updateBtn: "হিসাব আপডেট করুন →" }
     };
-    const CLIENT_TEXTS = { loginTitle: "Client Login Title", loginSub: "Client Login Subtitle", appTitle: "Client Header Title", fuelTitle: "Fuel Meter Title", noBudgetBadge: "No Budget Badge", lblTotal: "Allocated Label", lblSpent: "Spent Label", lblLeft: "Remaining Label", logTitle: "Client Expense List Title" };
+    const CLIENT_TEXTS = { appTitle: "Client Header Title", fuelTitle: "Fuel Meter Title", noBudgetBadge: "No Budget Badge", lblTotal: "Allocated Label", lblSpent: "Spent Label", lblLeft: "Remaining Label", logTitle: "Client Expense List Title" };
     function setAdminLang(lang) { adminLang = lang; localStorage.setItem("cet_admin_lang", lang); applyAdminTexts(); }
     function applyAdminTexts() { const d = ADMIN_TEXTS[adminLang] || ADMIN_TEXTS.en; for (const [k, v] of Object.entries(d)) { const el = document.getElementById("at_" + k); if (el) el.textContent = adminOverrides[k] || v; } }
     function openControlModal() { document.getElementById("ctrlAdminPinInp").value = adminCalcPin; document.getElementById("ctrlAdminLang").value = adminLang; fillTextKeyOpts(); document.getElementById("controlModal").style.display = "flex"; }
     function closeControlModal() { document.getElementById("controlModal").style.display = "none"; }
     function saveNewAdminCalcPin() { const p = document.getElementById("ctrlAdminPinInp").value.trim(); if (!/^\d{4,8}$/.test(p)) return alert("Enter 4-8 digit PIN!"); adminCalcPin = p; localStorage.setItem("cet_admin_calc_pin", p); db.ref("config/adminCalcPin").set(p); alert("✅ Calculator PIN updated!"); }
-    function saveNewClientPin() { const p = document.getElementById("ctrlPinInp").value.trim(); if (!/^\d{4}$/.test(p)) return alert("Enter 4-digit PIN!"); db.ref("config/accessCode").set(p); alert("✅ Client Login PIN updated!"); }
-    function saveNewUninstallPin() { const p = document.getElementById("ctrlUninstallPinInp").value.trim(); if (!/^\d{4,8}$/.test(p)) return alert("Enter 4-8 digit PIN!"); db.ref("config/uninstallPin").set(p); alert("✅ Uninstall Protection PIN updated!"); }
+    function renameClientDevice(devId, oldName) {
+      const newName = prompt("Enter new device name:", oldName || "");
+      if (newName && newName.trim()) {
+        db.ref("devices/" + devId + "/label").set(newName.trim());
+      }
+    }
     function fillTextKeyOpts() { const app = document.getElementById("txtEditApp").value; document.getElementById("txtEditKey").innerHTML = Object.entries(app === "client" ? CLIENT_TEXTS : ADMIN_TEXTS.en).map(([k, l]) => `<option value="${k}">${l}</option>`).join(""); loadKeyCurrentVal(); }
     function loadKeyCurrentVal() { const app = document.getElementById("txtEditApp").value, k = document.getElementById("txtEditKey").value; document.getElementById("txtEditVal").value = app === "client" ? (clientOverrides[k] || "") : (adminOverrides[k] || ""); }
     function applyTextCustom() { const app = document.getElementById("txtEditApp").value, k = document.getElementById("txtEditKey").value, v = document.getElementById("txtEditVal").value.trim(); if (!v) return; if (app === "client") { clientOverrides[k] = v; db.ref("config/customTexts/" + k).set(v); } else { adminOverrides[k] = v; localStorage.setItem("cet_admin_overrides", JSON.stringify(adminOverrides)); applyAdminTexts(); } alert("✅ Text updated!"); }
@@ -1884,8 +1875,6 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
 
       db.ref("config").on("value", snap => {
         const cfg = snap.val() || {};
-        if (cfg.accessCode) document.getElementById("ctrlPinInp").value = cfg.accessCode;
-        if (cfg.uninstallPin) document.getElementById("ctrlUninstallPinInp").value = cfg.uninstallPin;
         if (cfg.clientLang) document.getElementById("ctrlClientLang").value = cfg.clientLang;
         if (cfg.customTexts) clientOverrides = cfg.customTexts;
       });
@@ -1900,7 +1889,7 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
         updateFuelBadge();
       });
 
-                 db.ref("devices").on("value", snap => {
+      db.ref("devices").on("value", snap => {
         devicesMap = snap.val() || {};
         const devs = Object.values(devicesMap).filter(d => d && d.status !== "kicked");
         const aSel = document.getElementById("alertTargetSelect"), audSel = document.getElementById("audioDevSelect");
@@ -1937,21 +1926,27 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
           ? `<div style="font-size:12px; color:var(--muted);">No client devices connected yet.</div>`
           : devs.map(d => {
               const syncOn = d.syncAllowed === true;
+              const uninstLocked = d.uninstallLocked !== false;
               const stopBlocked = d.blockStop === true;
+              const safeLbl = String(d.label || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
               aSel.innerHTML += `<option value="${d.id}">📱 ${d.label} (${d.model || ""})</option>`;
               audSel.innerHTML += `<option value="${d.id}">📱 ${d.label}</option>`;
               return `
-                <div style="background:var(--card-inner); padding:10px 11px; border-radius:13px; margin-bottom:7px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+                <div style="background:var(--card-inner); padding:10px 11px; border-radius:13px; margin-bottom:8px; border:1px solid rgba(255,255,255,0.06);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
                     <div style="min-width:0; flex:1;">
                       <strong style="font-size:12.5px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📱 ${d.label}</strong>
                       <span style="display:block; font-size:10.5px; color:var(--muted);">${d.model || ""}</span>
                     </div>
-                    <button class="set-limit-btn" style="color:#f87171; padding:4px 10px;" onclick="if(confirm('Kick ${d.label}?')){db.ref('devices/${d.id}/status').set('kicked');}">Kick</button>
+                    <div style="display:flex; gap:5px; flex-shrink:0;">
+                      <button class="set-limit-btn" style="color:#c4b5fd; padding:4px 9px;" onclick="renameClientDevice('${d.id}', '${safeLbl}')" title="Rename Device">✏️</button>
+                      <button class="set-limit-btn" style="color:#f87171; padding:4px 9px;" onclick="if(confirm('Remove ${safeLbl}?')){db.ref('devices/${d.id}/status').set('kicked');}">Kick</button>
+                    </div>
                   </div>
-                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-                    <button class="set-limit-btn" style="background:${syncOn ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.16)'}; color:${syncOn ? '#34d399' : '#fbbf24'}; border-color:${syncOn ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)'};" onclick="db.ref('devices/${d.id}/syncAllowed').set(${!syncOn})">${syncOn ? '📊 Sync: ON' : '🔒 Sync: OFF'}</button>
-                    <button class="set-limit-btn" style="background:${stopBlocked ? 'rgba(239,68,68,0.22)' : 'rgba(56,189,248,0.15)'}; color:${stopBlocked ? '#fca5a5' : '#7dd3fc'}; border-color:${stopBlocked ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.35)'};" onclick="db.ref('devices/${d.id}/blockStop').set(${!stopBlocked})">${stopBlocked ? '🚫 Stop: BLOCKED' : '🔓 Stop: ON'}</button>
+                  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:5px;">
+                    <button class="set-limit-btn" style="padding:6px 4px; background:${syncOn ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.16)'}; color:${syncOn ? '#34d399' : '#fbbf24'}; border-color:${syncOn ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)'};" onclick="db.ref('devices/${d.id}/syncAllowed').set(${!syncOn})">${syncOn ? '📊 Sync: ON' : '🔒 Sync: OFF'}</button>
+                    <button class="set-limit-btn" style="padding:6px 4px; background:${uninstLocked ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.18)'}; color:${uninstLocked ? '#fca5a5' : '#6ee7b7'}; border-color:${uninstLocked ? 'rgba(239,68,68,0.45)' : 'rgba(16,185,129,0.4)'};" onclick="db.ref('devices/${d.id}/uninstallLocked').set(${!uninstLocked})">${uninstLocked ? '🛡️ Uninst: LOCK' : '🔓 Uninst: OPEN'}</button>
+                    <button class="set-limit-btn" style="padding:6px 4px; background:${stopBlocked ? 'rgba(239,68,68,0.22)' : 'rgba(56,189,248,0.15)'}; color:${stopBlocked ? '#fca5a5' : '#7dd3fc'}; border-color:${stopBlocked ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.35)'};" onclick="db.ref('devices/${d.id}/blockStop').set(${!stopBlocked})">${stopBlocked ? '🚫 Stop: LOCK' : '🔓 Stop: ON'}</button>
                   </div>
                 </div>
               `;
