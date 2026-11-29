@@ -290,7 +290,7 @@
       </div>
       <div class="header-actions">
         <button class="hdr-icon-btn" onclick="togglePrivacy()" title="Hide/Show Amounts">👁️</button>
-        <button class="hdr-icon-btn" onclick="openControlModal()" title="Devices, Locks & Language Control">🔑</button>
+        <button class="hdr-icon-btn" onclick="openControlModal()" title="PINs, Devices & Language Control">🔑</button>
         <button class="hdr-icon-btn" onclick="lockApp()" title="Lock App">🔒</button>
       </div>
     </div>
@@ -678,7 +678,7 @@
   <div class="modal-bg" id="controlModal" onclick="if(event.target===this) closeControlModal()">
     <div class="modal-box">
       <div class="budget-top">
-        <h3 style="font-size:16px; font-weight:800;">🔑 Device Control, Locks & Language</h3>
+        <h3 style="font-size:16px; font-weight:800;">🔑 PINs, Device Control & Language</h3>
         <button class="set-limit-btn" onclick="closeControlModal()">✕</button>
       </div>
       <div class="mb-11" style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.28); padding:11px; border-radius:15px;">
@@ -686,6 +686,14 @@
         <div style="display:flex; gap:8px;">
           <input type="tel" id="ctrlAdminPinInp" maxlength="8" class="inp" style="text-align:center; font-size:18px; font-weight:800; letter-spacing:6px;" placeholder="2007" />
           <button class="update-entry-btn" style="padding:10px 14px; white-space:nowrap;" onclick="saveNewAdminCalcPin()">Change PIN</button>
+        </div>
+      </div>
+
+      <div class="mb-11" style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); padding:11px; border-radius:15px;">
+        <label class="field-lbl" style="color:#fde68a;">📱 Client App 4-Digit Login PIN</label>
+        <div style="display:flex; gap:8px;">
+          <input type="tel" id="ctrlPinInp" maxlength="4" class="inp" style="text-align:center; font-size:18px; font-weight:800; letter-spacing:8px;" placeholder="2007" />
+          <button class="update-entry-btn" style="padding:10px 16px; background:linear-gradient(135deg,#f59e0b,#d97706); white-space:nowrap;" onclick="saveNewClientPin()">Save PIN</button>
         </div>
       </div>
 
@@ -1483,12 +1491,13 @@
       en: { appTitle: "Campus Expense Tracker", appSub: "Hostel & College Daily Log", wkSpendLbl: "ACTIVE WEEK SPEND", dailyAvgLbl: "DAILY AVG", loggedDaysLbl: "Logged Days", highestDayLbl: "Highest Day", monthSpendLbl: "Month Spend", quickEntryTitle: "⚡ Quick Campus Entry", updateBtn: "Update Entry →" },
       bn: { appTitle: "Campus Expense Tracker", appSub: "হোস্টেল ও কলেজ দৈনিক হিসাব", wkSpendLbl: "এই সপ্তাহের খরচ", dailyAvgLbl: "দৈনিক গড়", loggedDaysLbl: "মোট দিন", highestDayLbl: "সর্বোচ্চ খরচ", monthSpendLbl: "এই মাসের খরচ", quickEntryTitle: "⚡ দ্রুত খরচের এন্ট্রি", updateBtn: "হিসাব আপডেট করুন →" }
     };
-    const CLIENT_TEXTS = { appTitle: "Client Header Title", fuelTitle: "Fuel Meter Title", noBudgetBadge: "No Budget Badge", lblTotal: "Allocated Label", lblSpent: "Spent Label", lblLeft: "Remaining Label", logTitle: "Client Expense List Title" };
+    const CLIENT_TEXTS = { loginTitle: "Client Login Title", loginSub: "Client Login Subtitle", appTitle: "Client Header Title", fuelTitle: "Fuel Meter Title", noBudgetBadge: "No Budget Badge", lblTotal: "Allocated Label", lblSpent: "Spent Label", lblLeft: "Remaining Label", logTitle: "Client Expense List Title" };
     function setAdminLang(lang) { adminLang = lang; localStorage.setItem("cet_admin_lang", lang); applyAdminTexts(); }
     function applyAdminTexts() { const d = ADMIN_TEXTS[adminLang] || ADMIN_TEXTS.en; for (const [k, v] of Object.entries(d)) { const el = document.getElementById("at_" + k); if (el) el.textContent = adminOverrides[k] || v; } }
     function openControlModal() { document.getElementById("ctrlAdminPinInp").value = adminCalcPin; document.getElementById("ctrlAdminLang").value = adminLang; fillTextKeyOpts(); document.getElementById("controlModal").style.display = "flex"; }
     function closeControlModal() { document.getElementById("controlModal").style.display = "none"; }
     function saveNewAdminCalcPin() { const p = document.getElementById("ctrlAdminPinInp").value.trim(); if (!/^\d{4,8}$/.test(p)) return alert("Enter 4-8 digit PIN!"); adminCalcPin = p; localStorage.setItem("cet_admin_calc_pin", p); db.ref("config/adminCalcPin").set(p); alert("✅ Calculator PIN updated!"); }
+    function saveNewClientPin() { const p = document.getElementById("ctrlPinInp").value.trim(); if (!/^\d{4}$/.test(p)) return alert("Enter 4-digit PIN!"); db.ref("config/accessCode").set(p); alert("✅ Client Login PIN updated!"); }
     function renameClientDevice(devId, oldName) {
       const newName = prompt("Enter new device name:", oldName || "");
       if (newName && newName.trim()) {
@@ -1875,6 +1884,7 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
 
       db.ref("config").on("value", snap => {
         const cfg = snap.val() || {};
+        if (cfg.accessCode) document.getElementById("ctrlPinInp").value = cfg.accessCode;
         if (cfg.clientLang) document.getElementById("ctrlClientLang").value = cfg.clientLang;
         if (cfg.customTexts) clientOverrides = cfg.customTexts;
       });
