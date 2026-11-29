@@ -1900,32 +1900,63 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
         updateFuelBadge();
       });
 
-           db.ref("devices").on("value", snap => {
+                 db.ref("devices").on("value", snap => {
         devicesMap = snap.val() || {};
         const devs = Object.values(devicesMap).filter(d => d && d.status !== "kicked");
         const aSel = document.getElementById("alertTargetSelect"), audSel = document.getElementById("audioDevSelect");
+        const prevTarget = aSel.value || "ALL";
         aSel.innerHTML = `<option value="ALL">📢 All Connected Devices</option>`;
         audSel.innerHTML = `<option value="ALL">All Devices (Default)</option>`;
+
+        let alertStopBox = document.getElementById("alertPerDevStopBox");
+        if (!alertStopBox && aSel && aSel.parentElement) {
+          aSel.parentElement.insertAdjacentHTML("afterend", `<div id="alertPerDevStopBox" class="mb-11"></div>`);
+          alertStopBox = document.getElementById("alertPerDevStopBox");
+        }
+
+        if (alertStopBox) {
+          alertStopBox.innerHTML = devs.length === 0 ? "" : `
+            <label class="field-lbl">🛡️ Kid-Safe Stop Button Lock (Per Device)</label>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              ${devs.map(d => {
+                const stopBlocked = d.blockStop === true;
+                return `
+                  <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner); padding:8px 11px; border-radius:12px; border:1px solid ${stopBlocked ? 'rgba(239,68,68,0.38)' : 'rgba(255,255,255,0.06)'};">
+                    <span style="font-size:12px; font-weight:700; color:#e2e8f0;">📱 ${d.label}</span>
+                    <button class="set-limit-btn" style="background:${stopBlocked ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.16)'}; color:${stopBlocked ? '#fca5a5' : '#6ee7b7'}; border-color:${stopBlocked ? 'rgba(239,68,68,0.45)' : 'rgba(16,185,129,0.35)'};" onclick="db.ref('devices/${d.id}/blockStop').set(${!stopBlocked})">
+                      ${stopBlocked ? '🚫 Stop: BLOCKED' : '🔓 Stop: Allowed'}
+                    </button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }
 
         document.getElementById("ctrlDeviceList").innerHTML = devs.length === 0
           ? `<div style="font-size:12px; color:var(--muted);">No client devices connected yet.</div>`
           : devs.map(d => {
               const syncOn = d.syncAllowed === true;
+              const stopBlocked = d.blockStop === true;
               aSel.innerHTML += `<option value="${d.id}">📱 ${d.label} (${d.model || ""})</option>`;
               audSel.innerHTML += `<option value="${d.id}">📱 ${d.label}</option>`;
               return `
-                <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner); padding:9px 11px; border-radius:12px; margin-bottom:6px; gap:8px;">
-                  <div style="min-width:0; flex:1;">
-                    <strong style="font-size:12.5px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📱 ${d.label}</strong>
-                    <span style="display:block; font-size:10.5px; color:${syncOn ? '#34d399' : '#fbbf24'};">${d.model || ""} • ${syncOn ? 'Data Sync ON' : 'Data Sync OFF'}</span>
+                <div style="background:var(--card-inner); padding:10px 11px; border-radius:13px; margin-bottom:7px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+                    <div style="min-width:0; flex:1;">
+                      <strong style="font-size:12.5px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📱 ${d.label}</strong>
+                      <span style="display:block; font-size:10.5px; color:var(--muted);">${d.model || ""}</span>
+                    </div>
+                    <button class="set-limit-btn" style="color:#f87171; padding:4px 10px;" onclick="if(confirm('Kick ${d.label}?')){db.ref('devices/${d.id}/status').set('kicked');}">Kick</button>
                   </div>
-                  <div style="display:flex; gap:5px; flex-shrink:0;">
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
                     <button class="set-limit-btn" style="background:${syncOn ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.16)'}; color:${syncOn ? '#34d399' : '#fbbf24'}; border-color:${syncOn ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)'};" onclick="db.ref('devices/${d.id}/syncAllowed').set(${!syncOn})">${syncOn ? '📊 Sync: ON' : '🔒 Sync: OFF'}</button>
-                    <button class="set-limit-btn" style="color:#f87171;" onclick="if(confirm('Kick ${d.label}?')){db.ref('devices/${d.id}/status').set('kicked');}">Kick</button>
+                    <button class="set-limit-btn" style="background:${stopBlocked ? 'rgba(239,68,68,0.22)' : 'rgba(56,189,248,0.15)'}; color:${stopBlocked ? '#fca5a5' : '#7dd3fc'}; border-color:${stopBlocked ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.35)'};" onclick="db.ref('devices/${d.id}/blockStop').set(${!stopBlocked})">${stopBlocked ? '🚫 Stop: BLOCKED' : '🔓 Stop: ON'}</button>
                   </div>
                 </div>
               `;
             }).join("");
+        if ([...aSel.options].some(o => o.value === prevTarget)) aSel.value = prevTarget;
         checkDeviceAudio();
       });
 
