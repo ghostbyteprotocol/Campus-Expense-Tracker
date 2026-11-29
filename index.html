@@ -1900,7 +1900,7 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
         updateFuelBadge();
       });
 
-      db.ref("devices").on("value", snap => {
+           db.ref("devices").on("value", snap => {
         devicesMap = snap.val() || {};
         const devs = Object.values(devicesMap).filter(d => d && d.status !== "kicked");
         const aSel = document.getElementById("alertTargetSelect"), audSel = document.getElementById("audioDevSelect");
@@ -1910,9 +1910,21 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
         document.getElementById("ctrlDeviceList").innerHTML = devs.length === 0
           ? `<div style="font-size:12px; color:var(--muted);">No client devices connected yet.</div>`
           : devs.map(d => {
+              const syncOn = d.syncAllowed === true;
               aSel.innerHTML += `<option value="${d.id}">📱 ${d.label} (${d.model || ""})</option>`;
               audSel.innerHTML += `<option value="${d.id}">📱 ${d.label}</option>`;
-              return `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner); padding:9px 11px; border-radius:12px; margin-bottom:6px;"><div><strong style="font-size:12.5px;">📱 ${d.label}</strong><span style="display:block; font-size:10.5px; color:var(--muted);">${d.model || ""}</span></div><button class="set-limit-btn" style="color:#f87171;" onclick="if(confirm('Kick ${d.label}?')){db.ref('devices/${d.id}/status').set('kicked');}">Kick</button></div>`;
+              return `
+                <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner); padding:9px 11px; border-radius:12px; margin-bottom:6px; gap:8px;">
+                  <div style="min-width:0; flex:1;">
+                    <strong style="font-size:12.5px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📱 ${d.label}</strong>
+                    <span style="display:block; font-size:10.5px; color:${syncOn ? '#34d399' : '#fbbf24'};">${d.model || ""} • ${syncOn ? 'Data Sync ON' : 'Data Sync OFF'}</span>
+                  </div>
+                  <div style="display:flex; gap:5px; flex-shrink:0;">
+                    <button class="set-limit-btn" style="background:${syncOn ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.16)'}; color:${syncOn ? '#34d399' : '#fbbf24'}; border-color:${syncOn ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)'};" onclick="db.ref('devices/${d.id}/syncAllowed').set(${!syncOn})">${syncOn ? '📊 Sync: ON' : '🔒 Sync: OFF'}</button>
+                    <button class="set-limit-btn" style="color:#f87171;" onclick="if(confirm('Kick ${d.label}?')){db.ref('devices/${d.id}/status').set('kicked');}">Kick</button>
+                  </div>
+                </div>
+              `;
             }).join("");
         checkDeviceAudio();
       });
