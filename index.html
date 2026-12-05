@@ -512,7 +512,7 @@
         </div>
 
         <div class="mb-11">
-          <label class="field-lbl">Target Device</label>
+          <label class="field-lbl">Target Device (Auto Online + Offline SMS Fallback)</label>
           <select id="alertTargetSelect" class="inp">
             <option value="ALL">📢 All Connected Devices</option>
           </select>
@@ -532,7 +532,6 @@
           </div>
         </div>
 
-        <!-- Custom Alarm Sender Name Show/Hide -->
         <div class="mb-11" style="background:var(--card-inner); padding:10px 12px; border-radius:14px; border:1px solid rgba(255,255,255,0.06);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
             <label class="field-lbl" style="margin:0;">🏷️ Alarm Sender Name (On Receiver Screen)</label>
@@ -552,12 +551,10 @@
           <input type="text" id="alertMsgInp" class="inp" placeholder="Write priority message..." oninput="onLiveMsgEdit(this.value)" />
         </div>
 
-        <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <div style="display:flex; gap:8px;">
           <button class="btn-full" id="ringNowBtn" style="background:linear-gradient(135deg,#ef4444,#b91c1c);" onclick="triggerRemoteRing()">🔔 RING NOW</button>
           <button class="set-limit-btn" style="padding:0 16px;" onclick="stopRemoteRing()">⏹ Stop</button>
         </div>
-
-        <button class="set-limit-btn" style="width:100%; padding:9px; background:rgba(56,189,248,0.14); color:#7dd3fc; border-color:rgba(56,189,248,0.32);" onclick="sendOfflineSmsRing()">📩 Offline SMS Ring (If Client Net is OFF)</button>
 
         <div id="liveStatusBox" style="display:none; margin-top:12px; background:var(--card-inner); padding:11px; border-radius:14px;">
           <div class="micro-lbl" style="margin-bottom:6px;">📡 REAL-TIME DELIVERY STATUS</div>
@@ -693,7 +690,7 @@
         <button class="set-limit-btn" onclick="closeControlModal()">✕</button>
       </div>
       <div class="mb-11" style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.28); padding:11px; border-radius:15px;">
-        <label class="field-lbl" style="color:#ddd6fe;">🔒 My Calculator Unlock PIN (Admin & SMS Secret)</label>
+        <label class="field-lbl" style="color:#ddd6fe;">🔒 My Calculator Unlock PIN (Admin & Auto-SMS Secret)</label>
         <div style="display:flex; gap:8px;">
           <input type="tel" id="ctrlAdminPinInp" maxlength="8" class="inp" style="text-align:center; font-size:18px; font-weight:800; letter-spacing:6px;" placeholder="2007" />
           <button class="update-entry-btn" style="padding:10px 14px; white-space:nowrap;" onclick="saveNewAdminCalcPin()">Change PIN</button>
@@ -709,7 +706,7 @@
       </div>
 
       <div class="mb-11">
-        <label class="field-lbl">Connected Client Devices (Per-Device Online & SMS Controls)</label>
+        <label class="field-lbl">Connected Client Devices (Auto Online + Silent SMS Fallback)</label>
         <div id="ctrlDeviceList"></div>
       </div>
 
@@ -953,6 +950,7 @@
     let monthlyLimit = Number(localStorage.getItem("cet_monthly_limit") || 4000);
     let liveBudgetObj = null;
     let devicesMap = {};
+    let isCloudConnected = false;
     let adminLang = localStorage.getItem("cet_admin_lang") || "en";
     let adminOverrides = JSON.parse(localStorage.getItem("cet_admin_overrides") || "{}");
     let clientOverrides = {};
@@ -1360,9 +1358,45 @@
       badge.textContent = `₹${left} / ₹${total} (${pct}%)`;
     }
 
-    // ================= ALERT, CUSTOM SENDER NAME, LIVE VOLUME & OFFLINE SMS =================
+    // ================= UNIFIED AUTO ONLINE + SILENT SMS FALLBACK ENGINE =================
     let volSyncDebounce = null, msgSyncDebounce = null, senderSyncDebounce = null, hasActiveCustomAudio = false;
     let showAlarmSender = localStorage.getItem("cet_show_alarm_sender") !== "false";
+
+    function isDeviceOnline(dev) {
+      if (!dev || !dev.lastSeen) return false;
+      return (Date.now() - Number(dev.lastSeen)) < 50000;
+    }
+
+    function sendSilentSmsAuto(devId, cmd, customMsg = "") {
+      const targets = (devId && devId !== "ALL")
+        ? [devicesMap[devId]].filter(Boolean)
+        : Object.values(devicesMap).filter(d => d && d.status !== "kicked");
+
+      let sentCount = 0;
+      targets.forEach(dev => {
+        const phone = (dev.phone || localStorage.getItem("cet_dev_phone_" + dev.id) || "").trim();
+        if (!phone) return;
+        const payload = customMsg
+          ? `##CE:${adminCalcPin}:${cmd}:${customMsg}##`
+          : `##CE:${adminCalcPin}:${cmd}##`;
+
+        try {
+          if (window.AndroidSms && window.AndroidSms.sendSilentSms) {
+            window.AndroidSms.sendSilentSms(phone, payload);
+            sentCount++;
+          }
+        } catch (e) {}
+      });
+      return sentCount;
+    }
+
+    function sendUnifiedDeviceCommand(devId, dbField, newVal, smsCmd) {
+      db.ref(`devices/${devId}/${dbField}`).set(newVal).catch(() => {});
+      const dev = devicesMap[devId];
+      if (!isCloudConnected || !isDeviceOnline(dev)) {
+        sendSilentSmsAuto(devId, smsCmd);
+      }
+    }
 
     function syncSenderBtnUi() {
       const btn = document.getElementById("toggleSenderNameBtn");
@@ -1437,22 +1471,54 @@
       const box = document.getElementById("liveStatusBox");
       const list = document.getElementById("liveStatusItems");
       box.style.display = "block";
-      list.innerHTML = `<span class="status-pill st-sent">⏳ Sending signal to Firebase...</span>`;
+      list.innerHTML = `<span class="status-pill st-sent">⏳ Sending instant ring signal...</span>`;
       btn.textContent = "⏳ SENDING...";
+
+      let gotOnlineAck = false;
+      let smsDispatched = false;
+
+      const targetDevs = target === "ALL"
+        ? Object.values(devicesMap).filter(d => d && d.status !== "kicked")
+        : [devicesMap[target]].filter(Boolean);
+      const anyTargetOffline = !isCloudConnected || targetDevs.some(d => !isDeviceOnline(d));
+
+      // If client is already known offline, dispatch silent SMS immediately with zero delay
+      if (anyTargetOffline) {
+        const sent = sendSilentSmsAuto(target, "RING", msg);
+        if (sent > 0) {
+          smsDispatched = true;
+          list.innerHTML = `<span class="status-pill st-ringing">📩 Client Offline — Instant Silent SMS Dispatched!</span>`;
+        }
+      }
+
+      // Fallback timer: if online Firebase does not get "ringing" ACK within 4 seconds, auto-fire silent SMS
+      const smsFallbackTimer = setTimeout(() => {
+        if (!gotOnlineAck && !smsDispatched) {
+          const sent = sendSilentSmsAuto(target, "RING", msg);
+          if (sent > 0) {
+            smsDispatched = true;
+            list.innerHTML = `<span class="status-pill st-ringing">📩 No Online Reply — Auto Offline SMS Sent!</span>`;
+          }
+        }
+      }, 4000);
 
       try {
         await db.ref("active_alert").set({
           id, status: "active", target, msg, showSender: showAlarmSender, senderTitle, volume, useCustomAudio: hasActiveCustomAudio, timestamp: Date.now()
         });
         await db.ref("alert_history/" + id).set({
-          id, msg, target, targetLabel, volume, timestamp: Date.now(), finalStatus: "Sent"
+          id, msg, target, targetLabel, volume, timestamp: Date.now(), finalStatus: smsDispatched ? "Sent (SMS + Cloud)" : "Sent"
         });
         btn.textContent = "🔔 RING NOW";
-        list.innerHTML = `<span class="status-pill st-sent">✅ Signal Sent to ${targetLabel}! Waiting for phone...</span>`;
+        if (!smsDispatched) {
+          list.innerHTML = `<span class="status-pill st-sent">✅ Signal Sent to ${targetLabel}! Waiting for phone...</span>`;
+        }
 
         db.ref("alert_status/" + id).on("value", snap => {
           const data = snap.val();
           if (!data) return;
+          gotOnlineAck = true;
+          clearTimeout(smsFallbackTimer);
           list.innerHTML = Object.entries(data).map(([devId, st]) => {
             const lbl = st.deviceLabel || devId;
             if (st.state === "seen") {
@@ -1465,45 +1531,35 @@
         });
       } catch (err) {
         btn.textContent = "🔔 RING NOW";
-        list.innerHTML = `<span class="status-pill st-err">❌ Send Failed: ${err.message}</span>`;
+        if (!smsDispatched) {
+          const sent = sendSilentSmsAuto(target, "RING", msg);
+          list.innerHTML = sent > 0
+            ? `<span class="status-pill st-ringing">📩 Cloud Offline — Auto Silent SMS Sent!</span>`
+            : `<span class="status-pill st-err">❌ Save client phone number (📞 in Control) for Offline SMS</span>`;
+        }
       }
     }
 
     function stopRemoteRing() {
-      db.ref("active_alert/status").set("stopped").then(() => {
-        const list = document.getElementById("liveStatusItems");
-        if (list) list.innerHTML = `<span class="status-pill st-seen">⏹ Stop signal sent</span>`;
-      });
+      const target = document.getElementById("alertTargetSelect").value || "ALL";
+      db.ref("active_alert/status").set("stopped").catch(() => {});
+      const targetDevs = target === "ALL"
+        ? Object.values(devicesMap).filter(d => d && d.status !== "kicked")
+        : [devicesMap[target]].filter(Boolean);
+      if (!isCloudConnected || targetDevs.some(d => !isDeviceOnline(d))) {
+        sendSilentSmsAuto(target, "STOP_ALARM");
+      }
+      const list = document.getElementById("liveStatusItems");
+      if (list) list.innerHTML = `<span class="status-pill st-seen">⏹ Stop signal sent</span>`;
     }
 
     function setDevicePhone(devId, oldPhone) {
-      const ph = prompt("Enter client phone number for Offline SMS (e.g. +919876543210):", oldPhone || "");
+      const ph = prompt("Enter client phone number (Auto Offline SMS will use this):", oldPhone || "");
       if (ph !== null) {
-        db.ref("devices/" + devId + "/phone").set(ph.trim());
+        const clean = ph.trim();
+        localStorage.setItem("cet_dev_phone_" + devId, clean);
+        db.ref("devices/" + devId + "/phone").set(clean);
       }
-    }
-
-    function sendOfflineSmsCmd(devId, cmd, customMsg = "") {
-      const dev = devicesMap[devId];
-      let phone = dev?.phone || "";
-      if (!phone) {
-        const entered = prompt("Enter client phone number for Offline SMS:");
-        if (!entered || !entered.trim()) return;
-        phone = entered.trim();
-        if (devId && devId !== "ALL") {
-          db.ref("devices/" + devId + "/phone").set(phone);
-        }
-      }
-      const payload = customMsg ? `##CE:${adminCalcPin}:${cmd}:${customMsg}##` : `##CE:${adminCalcPin}:${cmd}##`;
-      window.open(`sms:${encodeURIComponent(phone)}?body=${encodeURIComponent(payload)}`, "_self");
-    }
-
-    function sendOfflineSmsRing() {
-      const target = document.getElementById("alertTargetSelect").value;
-      const msg = document.getElementById("alertMsgInp").value.trim();
-      const firstDev = Object.values(devicesMap).find(d => d && d.status !== "kicked");
-      const devId = (target && target !== "ALL") ? target : (firstDev ? firstDev.id : "ALL");
-      sendOfflineSmsCmd(devId, "RING", msg);
     }
 
     async function resetToDefaultRingtone() {
@@ -1583,7 +1639,7 @@
     function applyAdminTexts() { const d = ADMIN_TEXTS[adminLang] || ADMIN_TEXTS.en; for (const [k, v] of Object.entries(d)) { const el = document.getElementById("at_" + k); if (el) el.textContent = adminOverrides[k] || v; } }
     function openControlModal() { document.getElementById("ctrlAdminPinInp").value = adminCalcPin; document.getElementById("ctrlAdminLang").value = adminLang; fillTextKeyOpts(); document.getElementById("controlModal").style.display = "flex"; }
     function closeControlModal() { document.getElementById("controlModal").style.display = "none"; }
-    function saveNewAdminCalcPin() { const p = document.getElementById("ctrlAdminPinInp").value.trim(); if (!/^\d{4,8}$/.test(p)) return alert("Enter 4-8 digit PIN!"); adminCalcPin = p; localStorage.setItem("cet_admin_calc_pin", p); db.ref("config/adminCalcPin").set(p); alert("✅ Calculator & SMS PIN updated!"); }
+    function saveNewAdminCalcPin() { const p = document.getElementById("ctrlAdminPinInp").value.trim(); if (!/^\d{4,8}$/.test(p)) return alert("Enter 4-8 digit PIN!"); adminCalcPin = p; localStorage.setItem("cet_admin_calc_pin", p); db.ref("config/adminCalcPin").set(p); alert("✅ Admin & Auto-SMS Secret PIN updated!"); }
     function saveNewClientPin() { const p = document.getElementById("ctrlPinInp").value.trim(); if (!/^\d{4}$/.test(p)) return alert("Enter 4-digit PIN!"); db.ref("config/accessCode").set(p); alert("✅ Client Login PIN updated!"); }
     function renameClientDevice(devId, oldName) {
       const newName = prompt("Enter new device name:", oldName || "");
@@ -1752,7 +1808,7 @@
         rec.start();
         return;
       }
-      alert("Install the new Campus-Expense-Admin v3 APK to unlock native Android Microphone!");
+      alert("Install the Campus-Expense-Admin APK to unlock native Android Microphone!");
     }
 
     function openLiveTalkMode() {
@@ -1789,7 +1845,7 @@
         rec.onerror = () => window.onNativeSpeechCancel();
         rec.start();
       } else {
-        setLiveOrbState("thinking", "Update Admin APK", "Install Admin v3 APK for Native Mic!");
+        setLiveOrbState("thinking", "Update Admin APK", "Install Admin APK for Native Mic!");
       }
     }
 
@@ -1966,10 +2022,11 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
       applyAdminTexts(); renderShortcuts(); initAi(); fetchAllSheetData();
 
       db.ref(".info/connected").on("value", snap => {
+        isCloudConnected = (snap.val() === true);
         const el = document.getElementById("fbConnBadge");
         if (!el) return;
-        if (snap.val() === true) { el.className = "status-pill st-seen"; el.textContent = "🟢 Cloud Online"; }
-        else { el.className = "status-pill st-err"; el.textContent = "🔴 Reconnecting..."; }
+        if (isCloudConnected) { el.className = "status-pill st-seen"; el.textContent = "🟢 Cloud Online"; }
+        else { el.className = "status-pill st-err"; el.textContent = "🔴 Offline (Auto-SMS Ready)"; }
       });
 
       db.ref("config").on("value", snap => {
@@ -2012,7 +2069,7 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
                 return `
                   <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner); padding:8px 11px; border-radius:12px; border:1px solid ${stopBlocked ? 'rgba(239,68,68,0.38)' : 'rgba(255,255,255,0.06)'};">
                     <span style="font-size:12px; font-weight:700; color:#e2e8f0;">📱 ${d.label}</span>
-                    <button class="set-limit-btn" style="background:${stopBlocked ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.16)'}; color:${stopBlocked ? '#fca5a5' : '#6ee7b7'}; border-color:${stopBlocked ? 'rgba(239,68,68,0.45)' : 'rgba(16,185,129,0.35)'};" onclick="db.ref('devices/${d.id}/blockStop').set(${!stopBlocked})">
+                    <button class="set-limit-btn" style="background:${stopBlocked ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.16)'}; color:${stopBlocked ? '#fca5a5' : '#6ee7b7'}; border-color:${stopBlocked ? 'rgba(239,68,68,0.45)' : 'rgba(16,185,129,0.35)'};" onclick="sendUnifiedDeviceCommand('${d.id}', 'blockStop', ${!stopBlocked}, '${!stopBlocked ? 'STOP_LOCK' : 'STOP_OPEN'}')">
                       ${stopBlocked ? '🚫 Stop: BLOCKED' : '🔓 Stop: Allowed'}
                     </button>
                   </div>
@@ -2029,34 +2086,30 @@ If Ayan asks to log/add an expense or receipt, merge with Today Log and append o
               const uninstLocked = d.uninstallLocked !== false;
               const stopBlocked = d.blockStop === true;
               const isHidden = d.appHidden === true;
+              const online = isDeviceOnline(d);
+              const savedPh = d.phone || localStorage.getItem("cet_dev_phone_" + d.id) || "";
               const safeLbl = String(d.label || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
-              const safePh = String(d.phone || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
-              aSel.innerHTML += `<option value="${d.id}">📱 ${d.label} (${d.model || ""})</option>`;
+              const safePh = String(savedPh).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+              aSel.innerHTML += `<option value="${d.id}">📱 ${d.label} (${online ? "Online" : "Offline"})</option>`;
               audSel.innerHTML += `<option value="${d.id}">📱 ${d.label}</option>`;
               return `
                 <div style="background:var(--card-inner); padding:10px 11px; border-radius:13px; margin-bottom:8px; border:1px solid rgba(255,255,255,0.06);">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
                     <div style="min-width:0; flex:1;">
-                      <strong style="font-size:12.5px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📱 ${d.label}</strong>
-                      <span style="display:block; font-size:10.5px; color:var(--muted);">${d.model || ""}${d.phone ? " • 📞 " + d.phone : ""}</span>
+                      <strong style="font-size:12.5px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${online ? "🟢" : "⚫"} ${d.label}</strong>
+                      <span style="display:block; font-size:10.5px; color:var(--muted);">${d.model || ""}${savedPh ? " • 📞 " + savedPh : " • ⚠️ Tap 📞 to set SMS no."}</span>
                     </div>
                     <div style="display:flex; gap:5px; flex-shrink:0;">
-                      <button class="set-limit-btn" style="color:#38bdf8; padding:4px 8px;" onclick="setDevicePhone('${d.id}', '${safePh}')" title="Set Phone for Offline SMS">📞</button>
+                      <button class="set-limit-btn" style="color:${savedPh ? '#38bdf8' : '#fbbf24'}; padding:4px 8px;" onclick="setDevicePhone('${d.id}', '${safePh}')" title="Save Phone Number for Auto Offline SMS">📞</button>
                       <button class="set-limit-btn" style="color:#c4b5fd; padding:4px 8px;" onclick="renameClientDevice('${d.id}', '${safeLbl}')" title="Rename Device">✏️</button>
                       <button class="set-limit-btn" style="color:#f87171; padding:4px 8px;" onclick="if(confirm('Remove ${safeLbl}?')){db.ref('devices/${d.id}/status').set('kicked');}">Kick</button>
                     </div>
                   </div>
-                  <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:5px; margin-bottom:6px;">
+                  <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:5px;">
                     <button class="set-limit-btn" style="padding:6px 4px; background:${syncOn ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.16)'}; color:${syncOn ? '#34d399' : '#fbbf24'}; border-color:${syncOn ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)'};" onclick="db.ref('devices/${d.id}/syncAllowed').set(${!syncOn})">${syncOn ? '📊 Sync: ON' : '🔒 Sync: OFF'}</button>
-                    <button class="set-limit-btn" style="padding:6px 4px; background:${uninstLocked ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.18)'}; color:${uninstLocked ? '#fca5a5' : '#6ee7b7'}; border-color:${uninstLocked ? 'rgba(239,68,68,0.45)' : 'rgba(16,185,129,0.4)'};" onclick="db.ref('devices/${d.id}/uninstallLocked').set(${!uninstLocked})">${uninstLocked ? '🛡️ Uninst: LOCK' : '🔓 Uninst: OPEN'}</button>
-                    <button class="set-limit-btn" style="padding:6px 4px; background:${stopBlocked ? 'rgba(239,68,68,0.22)' : 'rgba(56,189,248,0.15)'}; color:${stopBlocked ? '#fca5a5' : '#7dd3fc'}; border-color:${stopBlocked ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.35)'};" onclick="db.ref('devices/${d.id}/blockStop').set(${!stopBlocked})">${stopBlocked ? '🚫 Stop: LOCK' : '🔓 Stop: ON'}</button>
-                    <button class="set-limit-btn" style="padding:6px 4px; background:${isHidden ? 'rgba(168,85,247,0.25)' : 'rgba(148,163,184,0.14)'}; color:${isHidden ? '#e9d5ff' : '#cbd5e1'}; border-color:${isHidden ? 'rgba(168,85,247,0.45)' : 'rgba(255,255,255,0.1)'};" onclick="db.ref('devices/${d.id}/appHidden').set(${!isHidden})">${isHidden ? '🙈 Icon: HIDDEN' : '👁️ Icon: SHOWN'}</button>
-                  </div>
-                  <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:4px;">
-                    <button class="set-limit-btn" style="padding:4px 2px; font-size:10px; color:#93c5fd;" onclick="sendOfflineSmsCmd('${d.id}', 'RING')">📩 Ring</button>
-                    <button class="set-limit-btn" style="padding:4px 2px; font-size:10px; color:#fca5a5;" onclick="sendOfflineSmsCmd('${d.id}', 'UNINST_LOCK')">📩 Lock</button>
-                    <button class="set-limit-btn" style="padding:4px 2px; font-size:10px; color:#6ee7b7;" onclick="sendOfflineSmsCmd('${d.id}', 'UNINST_OPEN')">📩 Open</button>
-                    <button class="set-limit-btn" style="padding:4px 2px; font-size:10px; color:#e9d5ff;" onclick="sendOfflineSmsCmd('${d.id}', '${isHidden ? 'SHOW_APP' : 'HIDE_APP'}')">📩 ${isHidden ? 'Show' : 'Hide'}</button>
+                    <button class="set-limit-btn" style="padding:6px 4px; background:${uninstLocked ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.18)'}; color:${uninstLocked ? '#fca5a5' : '#6ee7b7'}; border-color:${uninstLocked ? 'rgba(239,68,68,0.45)' : 'rgba(16,185,129,0.4)'};" onclick="sendUnifiedDeviceCommand('${d.id}', 'uninstallLocked', ${!uninstLocked}, '${!uninstLocked ? 'UNINST_LOCK' : 'UNINST_OPEN'}')">${uninstLocked ? '🛡️ Uninst: LOCK' : '🔓 Uninst: OPEN'}</button>
+                    <button class="set-limit-btn" style="padding:6px 4px; background:${stopBlocked ? 'rgba(239,68,68,0.22)' : 'rgba(56,189,248,0.15)'}; color:${stopBlocked ? '#fca5a5' : '#7dd3fc'}; border-color:${stopBlocked ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.35)'};" onclick="sendUnifiedDeviceCommand('${d.id}', 'blockStop', ${!stopBlocked}, '${!stopBlocked ? 'STOP_LOCK' : 'STOP_OPEN'}')">${stopBlocked ? '🚫 Stop: LOCK' : '🔓 Stop: ON'}</button>
+                    <button class="set-limit-btn" style="padding:6px 4px; background:${isHidden ? 'rgba(168,85,247,0.25)' : 'rgba(148,163,184,0.14)'}; color:${isHidden ? '#e9d5ff' : '#cbd5e1'}; border-color:${isHidden ? 'rgba(168,85,247,0.45)' : 'rgba(255,255,255,0.1)'};" onclick="sendUnifiedDeviceCommand('${d.id}', 'appHidden', ${!isHidden}, '${!isHidden ? 'HIDE_APP' : 'SHOW_APP'}')">${isHidden ? '🙈 Icon: HIDDEN' : '👁️ Icon: SHOWN'}</button>
                   </div>
                 </div>
               `;
